@@ -676,7 +676,6 @@
                 formatCurrency(finalTotalFine)
               }}</span>
             </div>
-
           </div>
         </div>
 
@@ -887,7 +886,6 @@ const finalTotalFine = computed(() => {
     : 0;
   return lateFine + damageFine;
 });
-
 
 // --- Actions ---
 const openBorrowModal = () => {

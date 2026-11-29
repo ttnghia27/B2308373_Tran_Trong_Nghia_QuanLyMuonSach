@@ -222,7 +222,6 @@ const showModal = ref(false);
 const editingId = ref(null);
 const isEdit = computed(() => Boolean(editingId.value));
 
-// Gom class dùng chung cho các ô input/select
 const inputClass =
   "w-full rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs focus:bg-bg-card focus:border-primary outline-none";
 
@@ -272,7 +271,6 @@ const fetchData = async () => {
   try {
     docGiaList.value = (await docgiaService.getAllDocGia()) || [];
   } catch (err) {
-    console.error("Lỗi khi tải độc giả:", err);
   } finally {
     isLoading.value = false;
   }
