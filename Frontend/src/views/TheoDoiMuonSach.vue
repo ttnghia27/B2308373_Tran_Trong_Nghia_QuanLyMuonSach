@@ -168,7 +168,7 @@
               <!-- Ngày mượn & Hạn trả -->
               <td class="py-3 px-3.5">{{ formatDate(item.NGAYMUON) }}</td>
               <td class="py-3 px-3.5">
-                <span :class="{ 'text-danger font-bold': isOverdue(item) }">
+                <span>
                   {{ formatDate(item.NGAYHENTRA) }}
                 </span>
               </td>
@@ -712,7 +712,6 @@ import theodoimuonsachService from "@/services/theodoimuonsachService";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const FINE_PER_DAY = 5000;
-const MAX_LATE_DAYS = 30;
 const DURATION_OPTIONS = [7, 14, 21, 30];
 const TABLE_HEADERS = [
   "Tên Sách",
@@ -814,6 +813,7 @@ const TAB_FILTERS = {
     (i.TRANGTHAI === "Trễ Hạn" || isOverdue(i)) && i.TRANGTHAI !== "Đã Trả",
   DaTra: (i) => i.TRANGTHAI === "Đã Trả",
   TuChoi: (i) => i.TRANGTHAI === "Từ Chối",
+  MatSach: (i) => i.TRANGTHAI === "Mất Sách",
 };
 
 const statusTabs = computed(() => [
@@ -842,6 +842,11 @@ const statusTabs = computed(() => [
     label: "Từ chối",
     value: "TuChoi",
     count: fullList.value.filter(TAB_FILTERS.TuChoi).length,
+  },
+  {
+    label: "Mất sách",
+    value: "MatSach",
+    count: fullList.value.filter(TAB_FILTERS.MatSach).length,
   },
 ]);
 

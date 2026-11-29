@@ -4,6 +4,7 @@ const DocGia = require("../models/DocGia");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const TIEN_PHAT_MOI_NGAY = 5000;
+const DAYS_UNTIL_LOST = 30;
 const ACTIVE_STATUSES = ["Chờ Duyệt", "Đang Mượn", "Trễ Hạn"];
 const STOCKED_STATUSES = ["Đang Mượn", "Trễ Hạn"];
 const TRANG_THAI_MAP = {
@@ -42,13 +43,57 @@ const calcDueDate = (startDate, days) => {
 const calcOverdueFine = (ngayHenTra, tienCoc = 0, now = new Date()) => {
   const diffMs = startOfDay(now) - startOfDay(new Date(ngayHenTra));
   const ngayTre = Math.max(0, Math.ceil(diffMs / MS_PER_DAY));
-  const tichThuCoc = ngayTre > 30;
+  const tichThuCoc = ngayTre >= DAYS_UNTIL_LOST;
   const tienPhatTre = tichThuCoc
     ? tienCoc > 0
       ? tienCoc
       : 100000
     : ngayTre * TIEN_PHAT_MOI_NGAY;
   return { ngayTre, tienPhatTre, tichThuCoc };
+};
+
+const refreshOverdueLoans = async () => {
+  const today = startOfDay(new Date());
+  await TheoDoiMuonSach.updateMany(
+    { TRANGTHAI: "Đang Mượn", NGAYHENTRA: { $lt: today }, NGAYTRA: null },
+    { $set: { TRANGTHAI: "Trễ Hạn" } },
+  );
+
+  const overdueLoans = await TheoDoiMuonSach.find({
+    TRANGTHAI: "Trễ Hạn",
+    NGAYTRA: null,
+  });
+  if (!overdueLoans.length) return;
+
+  const books = await Sach.find({
+    MASACH: { $in: [...new Set(overdueLoans.map((loan) => loan.MASACH))] },
+  });
+  const bookMap = new Map(books.map((book) => [book.MASACH, book]));
+
+  await Promise.all(
+    overdueLoans.map(async (loan) => {
+      const book = bookMap.get(loan.MASACH);
+      const deposit =
+        Number(book?.TIENCOC) || Number(book?.DONGIA) || 100000;
+      const { tienPhatTre, tichThuCoc } = calcOverdueFine(
+        loan.NGAYHENTRA,
+        deposit,
+      );
+      const update = {
+        TIENPHAT: tienPhatTre,
+        ...(tichThuCoc && { TRANGTHAI: "Mất Sách" }),
+      };
+      const result = await TheoDoiMuonSach.updateOne(
+        { _id: loan._id, TRANGTHAI: "Trễ Hạn", NGAYTRA: null },
+        { $set: update },
+      );
+
+      if (result.modifiedCount) {
+        loan.TIENPHAT = tienPhatTre;
+        if (tichThuCoc) loan.TRANGTHAI = "Mất Sách";
+      }
+    }),
+  );
 };
 
 const formatFineDetails = (tienPhatTre, tienPhatHuHai) =>
@@ -171,6 +216,7 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
 const getAllTheoDoiMuonSach = handle(
   "Lỗi không thể lấy danh sách mượn sách.",
   async (req, res) => {
+    await refreshOverdueLoans();
     const { trangthai, madocgia, masach, search } = req.query;
     const filter = {};
 
@@ -201,6 +247,7 @@ const getAllTheoDoiMuonSach = handle(
 const getMyLoans = handle(
   "Lỗi không thể lấy lịch sử mượn sách.",
   async (req, res) => {
+    await refreshOverdueLoans();
     const madocgia = req.DocGia?.MADOCGIA || req.query.madocgia;
     if (!madocgia)
       return res
@@ -227,6 +274,7 @@ const getMyLoans = handle(
 const getTheoDoiMuonSachById = handle(
   "Lỗi không thể lấy thông tin phiếu mượn.",
   async (req, res) => {
+    await refreshOverdueLoans();
     const phieu = await TheoDoiMuonSach.findById(req.params.id);
     if (!phieu)
       return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
@@ -387,6 +435,7 @@ const muonSach = handle("Không thể tạo phiếu mượn.", async (req, res) 
 });
 
 const traSach = handle("Không thể trả sách.", async (req, res) => {
+  await refreshOverdueLoans();
   const activeQuery = {
     _id: req.params.id,
     TRANGTHAI: { $in: STOCKED_STATUSES },
@@ -395,11 +444,14 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
   const phieu = await TheoDoiMuonSach.findOne(activeQuery);
 
   if (!phieu) {
-    const exists = await TheoDoiMuonSach.exists({ _id: req.params.id });
-    return res.status(exists ? 409 : 404).json({
-      message: exists
-        ? "Phiếu này đã được trả trước đó."
-        : "Không tìm thấy phiếu mượn.",
+    const existing = await TheoDoiMuonSach.findById(req.params.id);
+    if (!existing)
+      return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
+    return res.status(409).json({
+      message:
+        existing.TRANGTHAI === "Mất Sách"
+          ? "Phiếu đã chuyển sang trạng thái Mất Sách do quá hạn hơn 30 ngày."
+          : "Phiếu này đã được trả trước đó.",
     });
   }
 
@@ -449,12 +501,7 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
 const getSachTreHan = handle(
   "Không thể lấy danh sách sách trễ hạn.",
   async (req, res) => {
-    const homNay = startOfDay(new Date());
-
-    await TheoDoiMuonSach.updateMany(
-      { TRANGTHAI: "Đang Mượn", NGAYHENTRA: { $lt: homNay }, NGAYTRA: null },
-      { $set: { TRANGTHAI: "Trễ Hạn" } },
-    );
+    await refreshOverdueLoans();
 
     const danhSach = await TheoDoiMuonSach.find({
       TRANGTHAI: "Trễ Hạn",
@@ -462,24 +509,6 @@ const getSachTreHan = handle(
     }).sort({
       NGAYHENTRA: 1,
     });
-
-    const sachList = await Sach.find({
-      MASACH: { $in: [...new Set(danhSach.map((p) => p.MASACH))] },
-    });
-    const sachMap = new Map(sachList.map((s) => [s.MASACH, s]));
-
-    await Promise.all(
-      danhSach.map((phieu) => {
-        const sach = sachMap.get(phieu.MASACH);
-        const tienCoc = Number(sach?.TIENCOC) || Number(sach?.DONGIA) || 100000;
-        const { tienPhatTre } = calcOverdueFine(phieu.NGAYHENTRA, tienCoc);
-        phieu.TIENPHAT = tienPhatTre;
-        return TheoDoiMuonSach.updateOne(
-          { _id: phieu._id },
-          { $set: { TIENPHAT: tienPhatTre } },
-        );
-      }),
-    );
 
     res.json(await attachRelatedInfo(danhSach, ["TENSACH"]));
   },

@@ -631,6 +631,8 @@ const getStatusClass = (item) => {
       return "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
     case "Từ Chối":
       return "bg-gray-500/15 text-gray-500 border border-gray-500/30";
+    case "Mất Sách":
+      return "bg-red-500/15 text-red-600 border border-red-500/30";
     default:
       return "bg-bg-input text-text-label";
   }
@@ -676,6 +678,7 @@ const LOAN_FILTERS = {
   TreHan: (i) =>
     (i.TRANGTHAI === "Trễ Hạn" || isOverdue(i)) && i.TRANGTHAI !== "Đã Trả",
   DaTra: (i) => i.TRANGTHAI === "Đã Trả",
+  MatSach: (i) => i.TRANGTHAI === "Mất Sách",
   TuChoi: (i) => i.TRANGTHAI === "Từ Chối",
 };
 
@@ -700,6 +703,11 @@ const myLoanTabs = computed(() => [
     label: "Đã trả",
     value: "DaTra",
     count: myLoans.value.filter(LOAN_FILTERS.DaTra).length,
+  },
+  {
+    label: "Mất sách",
+    value: "MatSach",
+    count: myLoans.value.filter(LOAN_FILTERS.MatSach).length,
   },
 ]);
 

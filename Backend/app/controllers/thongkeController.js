@@ -48,6 +48,10 @@ const getThuTheoThoiGian = async (req, res) => {
       $or: [
         { NGAYMUON: { $gte: start, $lt: end } },
         { NGAYTRA: { $gte: start, $lt: end } },
+        {
+          TRANGTHAI: "Mất Sách",
+          updatedAt: { $gte: start, $lt: end },
+        },
       ],
     });
 
@@ -80,13 +84,15 @@ const getThuTheoThoiGian = async (req, res) => {
         chart[index].deposit += donGia;
       }
 
+      const ngayThuTien =
+        record.TRANGTHAI === "Mất Sách" ? record.updatedAt : record.NGAYTRA;
       if (
-        record.TRANGTHAI === "Đã Trả" &&
-        record.NGAYTRA &&
-        new Date(record.NGAYTRA) >= start &&
-        new Date(record.NGAYTRA) < end
+        ["Đã Trả", "Mất Sách"].includes(record.TRANGTHAI) &&
+        ngayThuTien &&
+        new Date(ngayThuTien) >= start &&
+        new Date(ngayThuTien) < end
       ) {
-        const index = getBucketIndex(record.NGAYTRA);
+        const index = getBucketIndex(ngayThuTien);
         chart[index].fine += Number(record.TIENPHAT) || 0;
       }
     });

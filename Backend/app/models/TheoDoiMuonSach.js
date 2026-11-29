@@ -11,7 +11,14 @@ const TheoDoiMuonSachSchema = new mongoose.Schema(
     TRANGTHAI: {
       type: String,
       required: true,
-      enum: ["Chờ Duyệt", "Đang Mượn", "Đã Trả", "Trễ Hạn", "Từ Chối"],
+      enum: [
+        "Chờ Duyệt",
+        "Đang Mượn",
+        "Đã Trả",
+        "Trễ Hạn",
+        "Từ Chối",
+        "Mất Sách",
+      ],
       default: "Đang Mượn",
       trim: true,
     },
