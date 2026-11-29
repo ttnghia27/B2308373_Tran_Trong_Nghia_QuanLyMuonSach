@@ -15,8 +15,6 @@ const TheoDoiMuonSachSchema = new mongoose.Schema(
       default: "Đang Mượn",
       trim: true,
     },
-    //bo DATRUSOQUYEN
-    DATRUSOQUYEN: { type: Boolean, default: true },
     TIENPHAT: {
       type: Number,
       required: true,

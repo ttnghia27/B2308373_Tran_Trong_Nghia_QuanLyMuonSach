@@ -5,6 +5,7 @@ const DocGia = require("../models/DocGia");
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const TIEN_PHAT_MOI_NGAY = 5000; // 5.000 VNĐ / ngày trễ hạn
 const ACTIVE_STATUSES = ["Chờ Duyệt", "Đang Mượn", "Trễ Hạn"];
+const STOCKED_STATUSES = ["Đang Mượn", "Trễ Hạn"];
 const TRANG_THAI_MAP = {
   ChoDuyet: "Chờ Duyệt",
   DangMuon: "Đang Mượn",
@@ -271,7 +272,6 @@ const yeuCauMuonSach = async (req, res) => {
       NGAYMUON: ngayMuon,
       NGAYHENTRA: calcDueDate(ngayMuon, soNgayMuon),
       TRANGTHAI: "Chờ Duyệt",
-      DATRUSOQUYEN: false,
       TIENPHAT: 0,
     });
 
@@ -305,8 +305,7 @@ const duyetMuonSach = async (req, res) => {
         (new Date(phieu.NGAYHENTRA) - new Date(phieu.NGAYMUON)) / MS_PER_DAY,
       ) || 14;
 
-    const canTruKho = phieu.DATRUSOQUYEN === false;
-    if (canTruKho && !(await deductStock(phieu.MASACH))) {
+    if (!(await deductStock(phieu.MASACH))) {
       return res.status(400).json({
         message: "Sách đã hết số lượng khả dụng, không thể duyệt yêu cầu.",
       });
@@ -319,7 +318,6 @@ const duyetMuonSach = async (req, res) => {
         {
           $set: {
             TRANGTHAI: "Đang Mượn",
-            DATRUSOQUYEN: true,
             MSNV: req.NhanVien?.MSNV || null,
             NGAYMUON: ngayMuon,
             NGAYHENTRA: calcDueDate(ngayMuon, diffDays),
@@ -328,12 +326,12 @@ const duyetMuonSach = async (req, res) => {
         { new: true, runValidators: true },
       );
     } catch (error) {
-      if (canTruKho) await restoreStock(phieu.MASACH);
+      await restoreStock(phieu.MASACH);
       throw error;
     }
 
     if (!phieuDaDuyet) {
-      if (canTruKho) await restoreStock(phieu.MASACH);
+      await restoreStock(phieu.MASACH);
       return res.status(404).json({
         message:
           "Không tìm thấy yêu cầu mượn hoặc yêu cầu đã được xử lý trước đó.",
@@ -341,9 +339,7 @@ const duyetMuonSach = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: canTruKho
-        ? "Duyệt yêu cầu mượn sách thành công. Đã trừ 1 quyển tồn kho."
-        : "Duyệt yêu cầu mượn sách thành công.",
+      message: "Duyệt yêu cầu mượn sách thành công. Đã trừ 1 quyển tồn kho.",
       phieu: phieuDaDuyet,
     });
   } catch (error) {
@@ -364,18 +360,12 @@ const tuChoiMuonSach = async (req, res) => {
       });
     }
 
-    const canHoanKho = phieu.DATRUSOQUYEN !== false;
-    if (canHoanKho) await restoreStock(phieu.MASACH);
-
     phieu.TRANGTHAI = "Từ Chối";
-    phieu.DATRUSOQUYEN = false;
     phieu.MSNV = req.NhanVien?.MSNV || null;
     await phieu.save();
 
     return res.status(200).json({
-      message: canHoanKho
-        ? "Đã từ chối yêu cầu mượn sách và hoàn lại số lượng tồn kho."
-        : "Đã từ chối yêu cầu mượn sách.",
+      message: "Đã từ chối yêu cầu mượn sách.",
       phieu,
     });
   } catch (error) {
@@ -415,7 +405,6 @@ const muonSach = async (req, res) => {
         NGAYMUON: ngayMuon,
         NGAYHENTRA: calcDueDate(ngayMuon, soNgayMuon),
         TRANGTHAI: "Đang Mượn",
-        DATRUSOQUYEN: true,
         TIENPHAT: 0,
       });
     } catch (error) {
@@ -483,7 +472,6 @@ const traSach = async (req, res) => {
         $set: {
           NGAYTRA: ngayTra,
           TRANGTHAI: "Đã Trả",
-          DATRUSOQUYEN: false,
           TIENPHAT: tongTienPhat,
         },
       },
@@ -581,8 +569,7 @@ const createTheoDoiMuonSach = async (req, res) => {
     }
 
     const newTDMS = new TheoDoiMuonSach(req.body);
-    const canTruKho = ["Đang Mượn", "Trễ Hạn"].includes(newTDMS.TRANGTHAI);
-    newTDMS.DATRUSOQUYEN = canTruKho;
+    const canTruKho = STOCKED_STATUSES.includes(newTDMS.TRANGTHAI);
 
     if (canTruKho && !(await deductStock(MASACH))) {
       return res
@@ -605,17 +592,46 @@ const createTheoDoiMuonSach = async (req, res) => {
 
 const updateTheoDoiMuonSach = async (req, res) => {
   try {
-    const TDMS = await TheoDoiMuonSach.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
-    if (!TDMS) {
+    const existing = await TheoDoiMuonSach.findById(req.params.id);
+    if (!existing) {
       return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
     }
+
+    const nextStatus = req.body.TRANGTHAI || existing.TRANGTHAI;
+    const wasStocked = STOCKED_STATUSES.includes(existing.TRANGTHAI);
+    const nextIsStocked = STOCKED_STATUSES.includes(nextStatus);
+    let stockChanged = false;
+
+    if (!wasStocked && nextIsStocked) {
+      if (!(await deductStock(existing.MASACH))) {
+        return res
+          .status(400)
+          .json({ message: "Sách đã hết số lượng khả dụng." });
+      }
+      stockChanged = true;
+    }
+
+    let TDMS;
+    try {
+      TDMS = await TheoDoiMuonSach.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        { new: true, runValidators: true },
+      );
+    } catch (error) {
+      if (stockChanged) await restoreStock(existing.MASACH);
+      throw error;
+    }
+
+    if (!TDMS) {
+      if (stockChanged) await restoreStock(existing.MASACH);
+      return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
+    }
+
+    if (wasStocked && !nextIsStocked) {
+      await restoreStock(existing.MASACH);
+    }
+
     res.status(200).json({ message: "Cập nhật phiếu mượn thành công.", TDMS });
   } catch (error) {
     return sendServerError(res, error, "Lỗi không thể cập nhật phiếu mượn.");
@@ -629,8 +645,7 @@ const deleteTheoDoiMuonSach = async (req, res) => {
       return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
     }
 
-    const canHoanKho =
-      ACTIVE_STATUSES.includes(phieu.TRANGTHAI) && phieu.DATRUSOQUYEN !== false;
+    const canHoanKho = STOCKED_STATUSES.includes(phieu.TRANGTHAI);
     if (canHoanKho) await restoreStock(phieu.MASACH);
 
     await TheoDoiMuonSach.findByIdAndDelete(req.params.id);
@@ -647,6 +662,12 @@ const deleteTheoDoiMuonSach = async (req, res) => {
 
 const deleteAllTheoDoiMuonSach = async (req, res) => {
   try {
+    const activeLoans = await TheoDoiMuonSach.find({
+      TRANGTHAI: { $in: STOCKED_STATUSES },
+    });
+    await Promise.all(
+      activeLoans.map((phieu) => restoreStock(phieu.MASACH)),
+    );
     const result = await TheoDoiMuonSach.deleteMany({});
     res
       .status(200)
