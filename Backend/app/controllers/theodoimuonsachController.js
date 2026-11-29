@@ -163,8 +163,7 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
     };
   }
 
-  const tienCoc = Number(sach.TIENCOC) || Number(sach.DONGIA) || 50000;
-  return { MADOCGIA, sach, soNgayMuon, tienCoc };
+  return { MADOCGIA, sach, soNgayMuon };
 };
 
 // ==================== CONTROLLERS ====================
@@ -188,7 +187,6 @@ const getAllTheoDoiMuonSach = async (req, res) => {
     const result = await attachRelatedInfo(records, [
       "TENSACH",
       "DONGIA",
-      "TIENCOC",
       "HINHANH",
       "MATL",
     ]);
@@ -217,7 +215,6 @@ const getMyLoans = async (req, res) => {
     const result = await attachRelatedInfo(loans, [
       "TENSACH",
       "DONGIA",
-      "TIENCOC",
       "HINHANH",
       "NGUONGOC/TACGIA",
       "MATL",
@@ -237,7 +234,7 @@ const getTheoDoiMuonSachById = async (req, res) => {
 
     const [result] = await attachRelatedInfo(
       [phieu],
-      ["TENSACH", "DONGIA", "TIENCOC", "MATL"],
+      ["TENSACH", "DONGIA", "MATL"],
       false,
     );
     res.status(200).json(result);
@@ -264,7 +261,7 @@ const yeuCauMuonSach = async (req, res) => {
         .json({ message: check.error.message });
     }
 
-    const { MADOCGIA, sach, soNgayMuon, tienCoc } = check;
+    const { MADOCGIA, sach, soNgayMuon } = check;
     const ngayMuon = new Date();
 
     const phieu = await TheoDoiMuonSach.create({
@@ -275,7 +272,6 @@ const yeuCauMuonSach = async (req, res) => {
       NGAYHENTRA: calcDueDate(ngayMuon, soNgayMuon),
       TRANGTHAI: "Chờ Duyệt",
       DATRUSOQUYEN: false,
-      TIENCOC: tienCoc,
       TIENPHAT: 0,
     });
 
@@ -401,7 +397,7 @@ const muonSach = async (req, res) => {
         .json({ message: check.error.message });
     }
 
-    const { MADOCGIA, sach, soNgayMuon, tienCoc } = check;
+    const { MADOCGIA, sach, soNgayMuon } = check;
     const sachSauKhiTru = await deductStock(sach.MASACH);
     if (!sachSauKhiTru) {
       return res
@@ -420,7 +416,6 @@ const muonSach = async (req, res) => {
         NGAYHENTRA: calcDueDate(ngayMuon, soNgayMuon),
         TRANGTHAI: "Đang Mượn",
         DATRUSOQUYEN: true,
-        TIENCOC: tienCoc,
         TIENPHAT: 0,
       });
     } catch (error) {
@@ -467,7 +462,9 @@ const traSach = async (req, res) => {
     }
 
     const ngayTra = new Date();
-    const tienCoc = Number(phieu.TIENCOC) || 0;
+    const sach = await Sach.findOne({ MASACH: phieu.MASACH });
+    const tienCoc =
+      Number(sach?.TIENCOC) || Number(sach?.DONGIA) || 50000;
     const { tienPhatTre, tichThuCoc } = calcOverdueFine(
       phieu.NGAYHENTRA,
       tienCoc,
@@ -517,7 +514,6 @@ const traSach = async (req, res) => {
     return res.json({
       message: msg,
       TIENPHAT: tongTienPhat,
-      TIENCOC: tienCoc,
       phieu: phieuDaTra,
     });
   } catch (error) {
@@ -540,11 +536,18 @@ const getSachTreHan = async (req, res) => {
       NGAYTRA: null,
     }).sort({ NGAYHENTRA: 1 });
 
+    const sachIds = [...new Set(danhSach.map((phieu) => phieu.MASACH))];
+    const sachList = await Sach.find({ MASACH: { $in: sachIds } });
+    const sachMap = new Map(sachList.map((sach) => [sach.MASACH, sach]));
+
     await Promise.all(
       danhSach.map((phieu) => {
+        const sach = sachMap.get(phieu.MASACH);
+        const tienCoc =
+          Number(sach?.TIENCOC) || Number(sach?.DONGIA) || 100000;
         const { tienPhatTre } = calcOverdueFine(
           phieu.NGAYHENTRA,
-          Number(phieu.TIENCOC) || 0,
+          tienCoc,
         );
         phieu.TIENPHAT = tienPhatTre;
         return TheoDoiMuonSach.updateOne(
@@ -554,7 +557,7 @@ const getSachTreHan = async (req, res) => {
       }),
     );
 
-    const result = await attachRelatedInfo(danhSach, ["TENSACH", "TIENCOC"]);
+    const result = await attachRelatedInfo(danhSach, ["TENSACH"]);
     return res.json(result);
   } catch (error) {
     return sendServerError(res, error, "Không thể lấy danh sách sách trễ hạn.");

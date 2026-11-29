@@ -294,7 +294,6 @@
                 <th class="py-3 px-3.5">Ngày Mượn</th>
                 <th class="py-3 px-3.5">Hạn Trả</th>
                 <th class="py-3 px-3.5">Ngày Trả</th>
-                <th class="py-3 px-3.5">Tiền Cọc</th>
                 <th class="py-3 px-3.5">Tiền Phạt</th>
                 <th class="py-3 px-3.5">Trạng Thái</th>
                 <th class="py-3 px-3.5 text-right">Thao Tác</th>
@@ -325,7 +324,6 @@
                 <td class="py-3 px-3.5">
                   {{ item.NGAYTRA ? formatDate(item.NGAYTRA) : "Chưa trả" }}
                 </td>
-                <td class="py-3 px-3.5">{{ formatCurrency(item.TIENCOC) }}</td>
 
                 <!-- Tiền phạt tổng cộng -->
                 <td class="py-3 px-3.5">
@@ -408,31 +406,11 @@
               formatDate(returningItem.NGAYHENTRA)
             }}</span>
           </p>
-          <p>
-            Tiền cọc lúc mượn:
-            <strong class="text-primary">{{
-              formatCurrency(returningItem.TIENCOC)
-            }}</strong>
-          </p>
         </div>
 
         <!-- Cảnh báo nếu trễ hạn -->
         <div
-          v-if="readerReturnLateDays > 30"
-          class="p-3 rounded-xl bg-danger-bg border border-danger-border text-danger text-xs space-y-1"
-        >
-          <p class="font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-            Quá hạn {{ readerReturnLateDays }} ngày (> 30 ngày)
-          </p>
-          <p>
-            Quy định: Tịch thu toàn bộ tiền cọc:
-            <strong>{{ formatCurrency(returningItem.TIENCOC) }}</strong>
-          </p>
-        </div>
-
-        <div
-          v-else-if="readerReturnLateDays > 0"
+          v-if="readerReturnLateDays > 0"
           class="p-3 rounded-xl bg-warning-bg border border-warning-border text-warning text-xs space-y-1"
         >
           <p class="font-bold flex items-center gap-1.5">
@@ -445,17 +423,6 @@
               formatCurrency(readerReturnLateFine)
             }}</strong>
           </p>
-          <p>
-            Tiền cọc hoàn trả dự kiến:
-            <strong class="text-success">{{
-              formatCurrency(
-                Math.max(
-                  0,
-                  Number(returningItem.TIENCOC) - readerReturnLateFine,
-                ),
-              )
-            }}</strong>
-          </p>
         </div>
 
         <div
@@ -463,9 +430,7 @@
           class="p-3 rounded-xl bg-success-bg border border-success-border text-success text-xs flex items-center gap-2"
         >
           <i class="fa-solid fa-circle-check"></i>
-          <span
-            >Bạn đang trả sách đúng hạn! Tiền cọc sẽ được hoàn trả đầy đủ.</span
-          >
+          <span>Bạn đang trả sách đúng hạn. Không phát sinh phạt trễ hạn.</span>
         </div>
 
         <div
@@ -753,9 +718,6 @@ const readerReturnLateDays = computed(() => {
 });
 
 const readerReturnLateFine = computed(() => {
-  if (readerReturnLateDays.value > 30) {
-    return Number(returningItem.value?.TIENCOC) || 100000;
-  }
   return readerReturnLateDays.value * 5000;
 });
 

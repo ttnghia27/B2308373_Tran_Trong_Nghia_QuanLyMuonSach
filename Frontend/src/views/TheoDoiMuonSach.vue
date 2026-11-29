@@ -178,32 +178,11 @@
                 {{ item.NGAYTRA ? formatDate(item.NGAYTRA) : "Chưa trả" }}
               </td>
 
-              <!-- Tiền cọc -->
-              <td class="py-3 px-3.5">
-                <template
-                  v-if="
-                    item.TRANGTHAI === 'Chờ Duyệt' ||
-                    item.TRANGTHAI === 'Từ Chối'
-                  "
-                >
-                  <span class="text-text-muted">-</span>
-                </template>
-                <template v-else>
-                  <span>{{ formatCurrency(item.TIENCOC) }}</span>
-                  <span class="block text-[10px] text-text-muted"
-                    >Đã thu lúc cho mượn</span
-                  >
-                </template>
-              </td>
-
               <!-- Tiền phạt -->
               <td class="py-3 px-3.5">
                 <div v-if="item.TIENPHAT > 0">
                   <div>{{ formatCurrency(item.TIENPHAT) }}</div>
-                  <div v-if="getLateDays(item) > MAX_LATE_DAYS">
-                    Lý do: Tịch thu cọc &gt; {{ MAX_LATE_DAYS }} ngày
-                  </div>
-                  <div v-else-if="getLateDays(item) > 0">
+                  <div v-if="getLateDays(item) > 0">
                     Lý do: Trễ {{ getLateDays(item) }} ngày + hư sách nếu có
                   </div>
                   <div v-else>Lý do: Phạt hư sách</div>
@@ -563,34 +542,11 @@
                 formatDate(returningItem.NGAYHENTRA)
               }}</span>
             </p>
-            <p>
-              Tiền cọc lúc mượn:
-              <strong class="text-primary">{{
-                formatCurrency(returningItem.TIENCOC)
-              }}</strong>
-            </p>
           </div>
 
           <!-- Tình trạng trễ hạn -->
           <div
-            v-if="returnSummary.isConfiscated"
-            class="p-3.5 rounded-xl bg-danger-bg border border-danger-border text-danger space-y-1"
-          >
-            <div class="flex items-center gap-2 font-bold text-xs">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-              QUÁ HẠN {{ returnSummary.lateDays }} NGÀY (>
-              {{ MAX_LATE_DAYS }} ngày)
-            </div>
-            <p>
-              QUY ĐỊNH: Tịch thu toàn bộ tiền cọc mượn sách:
-              <strong class="font-bold ml-1">{{
-                formatCurrency(returnSummary.forfeitedDeposit)
-              }}</strong>
-            </p>
-          </div>
-
-          <div
-            v-else-if="returnSummary.lateDays > 0"
+            v-if="returnSummary.lateDays > 0"
             class="p-3.5 rounded-xl bg-warning-bg border border-warning-border text-warning space-y-1"
           >
             <p class="font-bold flex items-center gap-1.5">
@@ -683,15 +639,6 @@
                   >
                     Rách nặng/mất trang (50.000đ)
                   </button>
-                  <button
-                    type="button"
-                    @click="
-                      damageFineInput = Number(returningItem.TIENCOC) || 100000
-                    "
-                    class="px-2 py-0.5 rounded text-[10px] bg-bg-input hover:bg-border-base text-text-muted transition"
-                  >
-                    Mất sách (Bằng tiền cọc)
-                  </button>
                 </div>
               </div>
             </div>
@@ -706,12 +653,6 @@
             >
               Tổng kết thu - chi quyết toán:
             </p>
-            <div class="flex justify-between items-center text-xs">
-              <span class="text-text-muted">Tiền cọc ban đầu:</span>
-              <span class="font-semibold">{{
-                formatCurrency(returningItem.TIENCOC)
-              }}</span>
-            </div>
             <div class="flex justify-between items-center text-xs">
               <span class="text-text-muted">Phạt trễ hạn:</span>
               <span class="font-semibold text-danger">{{
@@ -736,36 +677,6 @@
               }}</span>
             </div>
 
-            <!-- Kết luận hoàn cọc / thu thêm -->
-            <div class="mt-2 pt-2 border-t border-dashed border-border-base">
-              <div
-                v-if="returnSummary.isConfiscated"
-                class="text-danger font-bold text-xs"
-              >
-                Tịch thu 100% tiền cọc
-                <template v-if="damageFineInput > 0">
-                  + Độc giả nộp thêm tiền hư hại:
-                  {{ formatCurrency(damageFineInput) }}
-                </template>
-              </div>
-              <div
-                v-else-if="finalRefund > 0"
-                class="text-emerald-600 font-bold text-xs flex justify-between items-center"
-              >
-                <span>Số tiền hoàn trả lại cho bạn đọc:</span>
-                <span class="text-sm">{{ formatCurrency(finalRefund) }}</span>
-              </div>
-              <div
-                v-else-if="finalExtraFee > 0"
-                class="text-danger font-bold text-xs flex justify-between items-center"
-              >
-                <span>Bạn đọc cần đóng thêm:</span>
-                <span class="text-sm">{{ formatCurrency(finalExtraFee) }}</span>
-              </div>
-              <div v-else class="text-text-muted font-bold text-xs">
-                Đã bù trừ đủ tiền cọc. Không hoàn và không thu thêm.
-              </div>
-            </div>
           </div>
         </div>
 
@@ -810,7 +721,6 @@ const TABLE_HEADERS = [
   "Ngày Mượn",
   "Hạn Trả",
   "Ngày Trả",
-  "Tiền Thu Khi Cho Mượn",
   "Phạt",
   "Trạng Thái",
   "Thao Tác",
@@ -958,25 +868,15 @@ const returnSummary = computed(() => {
   if (!item)
     return {
       lateDays: 0,
-      isConfiscated: false,
       lateFine: 0,
-      forfeitedDeposit: 0,
     };
 
   const lateDays = getLateDays({ ...item, NGAYTRA: null });
-  const deposit = Number(item.TIENCOC) || 0;
-  const isConfiscated = lateDays > MAX_LATE_DAYS;
-  const lateFine = isConfiscated
-    ? deposit > 0
-      ? deposit
-      : 100000
-    : lateDays * FINE_PER_DAY;
+  const lateFine = lateDays * FINE_PER_DAY;
 
   return {
     lateDays,
-    isConfiscated,
     lateFine,
-    forfeitedDeposit: deposit || 50000,
   };
 });
 
@@ -988,22 +888,6 @@ const finalTotalFine = computed(() => {
   return lateFine + damageFine;
 });
 
-const finalRefund = computed(() => {
-  const item = returningItem.value;
-  if (!item || returnSummary.value.isConfiscated) return 0;
-  const deposit = Number(item.TIENCOC) || 0;
-  return Math.max(0, deposit - finalTotalFine.value);
-});
-
-const finalExtraFee = computed(() => {
-  const item = returningItem.value;
-  if (!item) return 0;
-  const deposit = Number(item.TIENCOC) || 0;
-  if (returnSummary.value.isConfiscated) {
-    return hasBookDamage.value ? Number(damageFineInput.value) || 0 : 0;
-  }
-  return Math.max(0, finalTotalFine.value - deposit);
-});
 
 // --- Actions ---
 const openBorrowModal = () => {
@@ -1095,16 +979,13 @@ const handleBorrowBook = async () => {
       SONGAYMUON: borrowForm.value.SONGAYMUON,
     });
 
-    const depositMessage = result.phieu?.TIENCOC
-      ? ` Đã thu tiền cọc: ${formatCurrency(result.phieu.TIENCOC)}.`
-      : "";
     const stockMessage = Number.isFinite(result.soQuyenConLai)
       ? ` Số lượng sách còn lại: ${result.soQuyenConLai}.`
       : "";
 
     borrowMessage.value = {
       type: "success",
-      text: `${result.message || "Lập phiếu mượn sách thành công!"}${depositMessage}${stockMessage}`,
+      text: `${result.message || "Lập phiếu mượn sách thành công!"}${stockMessage}`,
     };
     borrowForm.value.MADOCGIA = "";
     borrowForm.value.MASACH = "";
