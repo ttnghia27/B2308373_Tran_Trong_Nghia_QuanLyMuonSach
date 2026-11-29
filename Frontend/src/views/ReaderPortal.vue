@@ -84,7 +84,7 @@
     <!-- TAB 1: KHO SÁCH & GỬI YÊU CẦU MƯỢN -->
     <section v-if="activeMainTab === 'books'" class="space-y-4">
       <!-- Thanh tìm kiếm & lọc thể loại -->
-      <div class="flex flex-col sm:flex-row gap-2.5">
+      <div class="flex flex-col sm:flex-row gap-2.5 py-3">
         <div class="relative flex-1">
           <i
             class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"
@@ -142,7 +142,7 @@
           <div>
             <!-- Book Cover & Status -->
             <div
-              class="h-44 w-full bg-bg-input rounded-lg overflow-hidden flex items-center justify-center relative mb-3 border border-border-subtle"
+              class="h-125 w-full bg-bg-input rounded-lg overflow-hidden flex items-center justify-center relative mb-3 border border-border-subtle"
             >
               <img
                 v-if="book.HINHAH || book.HINHANH"
@@ -193,14 +193,27 @@
           <div
             class="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between"
           >
-            <div>
-              <span
-                class="block text-[10px] uppercase tracking-wider text-text-muted"
-                >Tiền cọc</span
-              >
-              <span class="text-xs font-bold text-primary">
-                {{ formatCurrency(book.TIENCOC || book.DONGIA || 50000) }}
-              </span>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <span
+                  class="block text-[10px] uppercase tracking-wider text-text-muted"
+                >
+                  Đơn giá
+                </span>
+                <span class="text-xs font-bold text-primary">
+                  {{ formatCurrency(book.DONGIA) }}
+                </span>
+              </div>
+              <div>
+                <span
+                  class="block text-[10px] uppercase tracking-wider text-text-muted"
+                >
+                  Tiền cọc
+                </span>
+                <span class="text-xs font-bold text-primary">
+                  {{ formatCurrency(book.TIENCOC) }}
+                </span>
+              </div>
             </div>
 
             <button
@@ -214,7 +227,6 @@
                   : 'bg-bg-input text-text-muted cursor-not-allowed'
               "
             >
-              <i class="fa-solid fa-hand-holding-hand"></i>
               <span>{{ book.SOQUYEN > 0 ? "Mượn sách" : "Hết sách" }}</span>
             </button>
           </div>
@@ -223,7 +235,7 @@
     </section>
 
     <!-- TAB 2: PHIẾU MƯỢN CỦA TÔI -->
-    <section v-else class="space-y-4">
+    <section v-else class="space-y-4 py-3">
       <!-- Bộ lọc trạng thái phiếu mượn của độc giả -->
       <div class="flex flex-wrap gap-2 border-b border-border-subtle pb-3">
         <button
@@ -523,11 +535,15 @@
             }}</strong>
           </p>
           <p>
+            Đơn giá quy định:
+            <strong class="text-primary">{{
+              formatCurrency(requestingBook.DONGIA)
+            }}</strong>
+          </p>
+          <p>
             Tiền cọc quy định:
             <strong class="text-primary">{{
-              formatCurrency(
-                requestingBook.TIENCOC || requestingBook.DONGIA || 50000,
-              )
+              formatCurrency(requestingBook.TIENCOC)
             }}</strong>
           </p>
           <p>

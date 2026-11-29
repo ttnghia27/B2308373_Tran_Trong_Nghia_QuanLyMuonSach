@@ -3,34 +3,6 @@
     <!-- Header -->
     <h1 class="text-2xl font-extrabold tracking-tight pb-2">Trang Chủ</h1>
 
-    <!-- Loading skeleton -->
-    <div
-      v-if="isLoading"
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse"
-    >
-      <div
-        v-for="n in 8"
-        :key="n"
-        class="h-28 rounded-card bg-border-base"
-      ></div>
-    </div>
-
-    <!-- Metric Cards Grid -->
-    <div
-      v-else
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 py-3"
-    >
-      <div
-        v-for="card in metricCards"
-        :key="card.title"
-        class="rounded-card border border-border-base bg-bg-card p-5 shadow-card hover:shadow-md transition"
-      >
-        <p class="text-xs text-text-muted uppercase">{{ card.title }}</p>
-        <h3 class="mt-3 text-2xl font-bold">{{ card.value }}</h3>
-        <p class="mt-1 text-xs text-text-muted">{{ card.subtitle }}</p>
-      </div>
-    </div>
-
     <!-- Biểu đồ thống kê tiền thu -->
     <div
       class="rounded-card border border-border-base bg-bg-card p-5 shadow-card"
@@ -162,7 +134,7 @@
       </div>
 
       <!-- Chú thích -->
-      <div class="mt-8 flex justify-center gap-5 text-xs text-text-muted py-5">
+      <div class="mt-8 flex justify-center gap-5 text-xs text-text-muted pt-7">
         <span class="flex items-center gap-1.5">
           <span class="w-3 h-3 rounded-sm bg-primary"></span> Doanh thu
         </span>
@@ -178,8 +150,6 @@
 import { ref, computed, onMounted, watch } from "vue";
 import thongkeService from "@/services/thongkeService";
 
-const isLoading = ref(false);
-const stats = ref({});
 const revenueLoading = ref(false);
 const period = ref("month");
 
@@ -208,42 +178,14 @@ const revenue = ref({
 const formatCurrency = (val) =>
   val ? `${Number(val).toLocaleString("vi-VN")} đ` : "0 đ";
 
-const metricCards = computed(() => [
-  {
-    title: "Tổng đầu sách",
-    value: stats.value.totalBooks || 0,
-    subtitle: `Kho có ${stats.value.totalCopies || 0} quyển`,
-  },
-  {
-    title: "Đang cho mượn",
-    value: stats.value.borrowingCount || 0,
-    subtitle: "Phiếu lưu thông hợp lệ",
-  },
-  {
-    title: "Phiếu quá hạn",
-    value: stats.value.overdueCount || 0,
-    subtitle: "Cần nhắc nhở / xử lý phạt",
-  },
-  {
-    title: "Tịch thu cọc (>30 ngày)",
-    value: stats.value.confiscatedDepositCount || 0,
-    subtitle: "Vượt quá 30 ngày",
-  },
-  {
-    title: "Lượt trả thành công",
-    value: stats.value.returnedCount || 0,
-    subtitle: "Đã hoàn trả về kho",
-  },
-]);
-
 const revenueSummary = computed(() => [
   {
-    label: "Tiền cọc thu",
+    label: "Tổng đơn giá",
     value: revenue.value.depositTotal,
     colorClass: "text-primary",
   },
   {
-    label: "Tiền phạt thu",
+    label: "tổng tiền phạt và lấy cọc",
     value: revenue.value.fineTotal,
     colorClass: "text-danger",
   },
@@ -257,17 +199,6 @@ const revenueSummary = computed(() => [
 const chartMax = computed(() =>
   Math.max(1, ...revenue.value.chart.map((bucket) => bucket.total || 0)),
 );
-
-const loadStats = async () => {
-  try {
-    isLoading.value = true;
-    stats.value = (await thongkeService.getTongQuan()) || {};
-  } catch (err) {
-    console.error("Lỗi khi tải thống kê:", err);
-  } finally {
-    isLoading.value = false;
-  }
-};
 
 const loadRevenue = async () => {
   try {
@@ -292,8 +223,5 @@ const loadRevenue = async () => {
 
 watch([period, selectedDay, selectedMonth, selectedYear], loadRevenue);
 
-onMounted(() => {
-  loadStats();
-  loadRevenue();
-});
+onMounted(loadRevenue);
 </script>

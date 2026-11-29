@@ -6,10 +6,6 @@ class ThongKeService {
     this.baseUrl = baseUrl;
   }
 
-  async getTongQuan() {
-    return (await this.api.get(`${this.baseUrl}/tong-quan`)).data;
-  }
-
   async getThuTheoThoiGian(params) {
     return (
       await this.api.get(`${this.baseUrl}/thu-theo-thoi-gian`, { params })

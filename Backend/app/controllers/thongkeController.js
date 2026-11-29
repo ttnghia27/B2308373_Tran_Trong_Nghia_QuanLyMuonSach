@@ -1,55 +1,5 @@
-const Sach = require("../models/Sach");
 const TheoDoiMuonSach = require("../models/TheoDoiMuonSach");
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
-const startOfDay = (date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate());
-
-const getLateDays = (phieu) => {
-  if (!phieu.NGAYHENTRA) return 0;
-  const endDate = phieu.NGAYTRA ? new Date(phieu.NGAYTRA) : new Date();
-  const diffMs = startOfDay(endDate) - startOfDay(new Date(phieu.NGAYHENTRA));
-  return Math.max(0, Math.ceil(diffMs / MILLISECONDS_PER_DAY));
-};
-
-const getThongKeTongQuan = async (req, res) => {
-  try {
-    const [
-      totalBooks,
-      borrowingCount,
-      returnedCount,
-      overdueCount,
-      loanDates,
-      books,
-    ] = await Promise.all([
-      Sach.countDocuments({}),
-      TheoDoiMuonSach.countDocuments({ TRANGTHAI: "Đang Mượn" }),
-      TheoDoiMuonSach.countDocuments({ TRANGTHAI: "Đã Trả" }),
-      TheoDoiMuonSach.countDocuments({ TRANGTHAI: "Trễ Hạn" }),
-      TheoDoiMuonSach.find({}, "NGAYHENTRA NGAYTRA"),
-      Sach.find({}, "SOQUYEN"),
-    ]);
-
-    const totalCopies = books.reduce((acc, b) => acc + (b.SOQUYEN || 0), 0);
-    const confiscatedDepositCount = loanDates.filter(
-      (phieu) => getLateDays(phieu) > 30,
-    ).length;
-
-    res.status(200).json({
-      totalBooks,
-      totalCopies,
-      borrowingCount,
-      returnedCount,
-      overdueCount,
-      confiscatedDepositCount,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Không thể lấy dữ liệu thống kê tổng quan.",
-      error: error.message,
-    });
-  }
-};
+const Sach = require("../models/Sach");
 
 const getThuTheoThoiGian = async (req, res) => {
   try {
@@ -101,6 +51,16 @@ const getThuTheoThoiGian = async (req, res) => {
       ],
     });
 
+    const maSachList = [
+      ...new Set(records.map((record) => record.MASACH).filter(Boolean)),
+    ];
+    const books = await Sach.find({ MASACH: { $in: maSachList } }).select(
+      "MASACH DONGIA",
+    );
+    const donGiaMap = new Map(
+      books.map((book) => [book.MASACH, Number(book.DONGIA) || 0]),
+    );
+
     const chart = Array.from({ length: bucketCount }, (_, index) => ({
       label: getLabel(index),
       deposit: 0,
@@ -116,7 +76,8 @@ const getThuTheoThoiGian = async (req, res) => {
         new Date(record.NGAYMUON) < end
       ) {
         const index = getBucketIndex(record.NGAYMUON);
-        chart[index].deposit += Number(record.TIENCOC) || 0;
+        const donGia = donGiaMap.get(record.MASACH) || 0;
+        chart[index].deposit += donGia;
       }
 
       if (
@@ -152,6 +113,5 @@ const getThuTheoThoiGian = async (req, res) => {
 };
 
 module.exports = {
-  getThongKeTongQuan,
   getThuTheoThoiGian,
 };
