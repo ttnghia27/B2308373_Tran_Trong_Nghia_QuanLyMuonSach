@@ -38,7 +38,7 @@
           </div>
 
           <div
-            class="rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs outline-none focus:border-primary w-40"
+            class="rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs outline-none focus:border-primary w-43"
           >
             <input v-if="period === 'day'" v-model="selectedDay" type="date" />
             <input

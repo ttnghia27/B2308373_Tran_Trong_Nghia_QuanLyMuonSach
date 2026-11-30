@@ -26,7 +26,7 @@
             :key="tab.value"
             type="button"
             @click="switchTab(tab.value)"
-            class="py-2 text-xs font-bold rounded-lg transition"
+            class="py-2 text-xs font-bold rounded-btn transition"
             :class="
               activeTab === tab.value
                 ? 'bg-bg-card text-primary shadow-sm'
@@ -116,7 +116,7 @@
 
         <div
           v-if="activeTab === 'reader'"
-          class="mt-6 pt-4 border-t border-border-subtle text-center text-xs"
+          class="mt-6 pt-4 border-border-subtle text-center text-xs"
         >
           <RouterLink
             to="/register"
