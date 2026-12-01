@@ -26,12 +26,18 @@ const handle = (errMsg, fn) => async (req, res) => {
 };
 
 const fail = (status, message) => ({ error: { status, message } });
+const sendFail = (res, err) =>
+  res.status(err.status).json({ message: err.message });
+const getStaffCode = (req) => req.NhanVien?.MSNV || null;
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const formatVND = (amount) => `${amount.toLocaleString("vi-VN")} đ`;
 const exactCodeFilter = (value) => ({
   $regex: `^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
   $options: "i",
 });
+
+const getBookDeposit = (sach, fallback) =>
+  Number(sach?.TIENCOC) || Number(sach?.DONGIA) || fallback;
 
 const calcDueDate = (startDate, days) => {
   const due = new Date(startDate);
@@ -67,14 +73,14 @@ const refreshOverdueLoans = async () => {
 
   const books = await Sach.find({
     MASACH: { $in: [...new Set(overdueLoans.map((loan) => loan.MASACH))] },
-  });
+  })
+    .select("MASACH TIENCOC DONGIA")
+    .lean();
   const bookMap = new Map(books.map((book) => [book.MASACH, book]));
 
   await Promise.all(
     overdueLoans.map(async (loan) => {
-      const book = bookMap.get(loan.MASACH);
-      const deposit =
-        Number(book?.TIENCOC) || Number(book?.DONGIA) || 100000;
+      const deposit = getBookDeposit(bookMap.get(loan.MASACH), 100000);
       const { tienPhatTre, tichThuCoc } = calcOverdueFine(
         loan.NGAYHENTRA,
         deposit,
@@ -135,11 +141,22 @@ const attachRelatedInfo = async (
 ) => {
   if (!records.length) return [];
 
+  const selectBookFields = [
+    "MASACH",
+    ...bookFields.flatMap((f) =>
+      f === "HINHANH" ? ["HINHAH", "HINHANH"] : [f],
+    ),
+  ];
+
   const [docGiaList, sachList] = await Promise.all([
     DocGia.find({
       MADOCGIA: { $in: [...new Set(records.map((r) => r.MADOCGIA))] },
-    }),
-    Sach.find({ MASACH: { $in: [...new Set(records.map((r) => r.MASACH))] } }),
+    })
+      .select("MADOCGIA HOLOT TEN DIENTHOAI")
+      .lean(),
+    Sach.find({ MASACH: { $in: [...new Set(records.map((r) => r.MASACH))] } })
+      .select(selectBookFields.join(" "))
+      .lean(),
   ]);
 
   const docGiaMap = new Map(
@@ -154,7 +171,7 @@ const attachRelatedInfo = async (
   const sachMap = new Map(sachList.map((s) => [s.MASACH, s]));
 
   return records.map((item) => {
-    const obj = item.toObject();
+    const obj = typeof item.toObject === "function" ? item.toObject() : { ...item };
     const docGiaInfo = docGiaMap.get(obj.MADOCGIA) || null;
     const sach = sachMap.get(obj.MASACH);
 
@@ -183,14 +200,16 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
   if (!Number.isInteger(soNgayMuon) || soNgayMuon <= 0)
     return fail(400, "Thời hạn mượn không hợp lệ.");
 
-  const docGia = await DocGia.findOne({ MADOCGIA });
+  const docGia = await DocGia.exists({ MADOCGIA });
   if (!docGia) return fail(404, "Không tìm thấy thông tin độc giả.");
 
   const existing = await TheoDoiMuonSach.findOne({
     MADOCGIA,
     MASACH: exactCodeFilter(MASACH),
     TRANGTHAI: { $in: ACTIVE_STATUSES },
-  });
+  })
+    .select("TRANGTHAI")
+    .lean();
   if (existing) {
     return fail(
       400,
@@ -200,7 +219,9 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
     );
   }
 
-  const sach = await Sach.findOne({ MASACH: exactCodeFilter(MASACH) });
+  const sach = await Sach.findOne({ MASACH: exactCodeFilter(MASACH) })
+    .select("MASACH TENSACH SOQUYEN")
+    .lean();
   if (!sach) return fail(404, "Không tìm thấy sách trong kho.");
   if (sach.SOQUYEN <= 0)
     return fail(400, `Sách '${sach.TENSACH}' hiện đã hết trong kho.`);
@@ -214,7 +235,7 @@ const getAllTheoDoiMuonSach = handle(
   "Lỗi không thể lấy danh sách mượn sách.",
   async (req, res) => {
     await refreshOverdueLoans();
-    const { trangthai, madocgia, masach, search } = req.query;
+    const { trangthai, madocgia, masach, search } = req.query || {};
     const filter = {};
 
     if (trangthai) filter.TRANGTHAI = TRANG_THAI_MAP[trangthai] || trangthai;
@@ -245,11 +266,12 @@ const getMyLoans = handle(
   "Lỗi không thể lấy lịch sử mượn sách.",
   async (req, res) => {
     await refreshOverdueLoans();
-    const madocgia = req.DocGia?.MADOCGIA || req.query.madocgia;
-    if (!madocgia)
+    const madocgia = req.DocGia?.MADOCGIA || req.query?.madocgia;
+    if (!madocgia) {
       return res
         .status(400)
         .json({ message: "Không xác định được mã độc giả." });
+    }
 
     const loans = await TheoDoiMuonSach.find({ MADOCGIA: madocgia }).sort({
       createdAt: -1,
@@ -288,15 +310,13 @@ const getTheoDoiMuonSachById = handle(
 const yeuCauMuonSach = handle(
   "Không thể gửi yêu cầu mượn sách.",
   async (req, res) => {
+    const body = req.body || {};
     const check = await validateBorrowRequest(
-      req.DocGia?.MADOCGIA || req.body.MADOCGIA,
-      req.body.MASACH,
-      req.body.SONGAYMUON,
+      req.DocGia?.MADOCGIA || body.MADOCGIA,
+      body.MASACH,
+      body.SONGAYMUON,
     );
-    if (check.error)
-      return res
-        .status(check.error.status)
-        .json({ message: check.error.message });
+    if (check.error) return sendFail(res, check.error);
 
     const { MADOCGIA, sach, soNgayMuon } = check;
     const ngayMuon = new Date();
@@ -344,7 +364,7 @@ const duyetMuonSach = handle(
         {
           $set: {
             TRANGTHAI: "Đang Mượn",
-            MSNV: req.NhanVien?.MSNV || null,
+            MSNV: getStaffCode(req),
             NGAYMUON: ngayMuon,
             NGAYHENTRA: calcDueDate(ngayMuon, diffDays),
           },
@@ -375,34 +395,29 @@ const duyetMuonSach = handle(
 const tuChoiMuonSach = handle(
   "Không thể từ chối yêu cầu mượn.",
   async (req, res) => {
-    const phieu = await TheoDoiMuonSach.findOne({
-      _id: req.params.id,
-      TRANGTHAI: "Chờ Duyệt",
-    });
+    const phieu = await TheoDoiMuonSach.findOneAndUpdate(
+      { _id: req.params.id, TRANGTHAI: "Chờ Duyệt" },
+      { $set: { TRANGTHAI: "Từ Chối", MSNV: getStaffCode(req) } },
+      { new: true, runValidators: true },
+    );
     if (!phieu) {
       return res.status(404).json({
         message: "Không tìm thấy yêu cầu mượn hoặc yêu cầu đã được xử lý.",
       });
     }
 
-    phieu.TRANGTHAI = "Từ Chối";
-    phieu.MSNV = req.NhanVien?.MSNV || null;
-    await phieu.save();
-
     res.status(200).json({ message: "Đã từ chối yêu cầu mượn sách.", phieu });
   },
 );
 
 const muonSach = handle("Không thể tạo phiếu mượn.", async (req, res) => {
+  const body = req.body || {};
   const check = await validateBorrowRequest(
-    req.body.MADOCGIA,
-    req.body.MASACH,
-    req.body.SONGAYMUON,
+    body.MADOCGIA,
+    body.MASACH,
+    body.SONGAYMUON,
   );
-  if (check.error)
-    return res
-      .status(check.error.status)
-      .json({ message: check.error.message });
+  if (check.error) return sendFail(res, check.error);
 
   const { MADOCGIA, sach, soNgayMuon } = check;
   const ngayMuon = new Date();
@@ -411,7 +426,7 @@ const muonSach = handle("Không thể tạo phiếu mượn.", async (req, res) 
     TheoDoiMuonSach.create({
       MADOCGIA,
       MASACH: sach.MASACH,
-      MSNV: req.NhanVien?.MSNV || null,
+      MSNV: getStaffCode(req),
       NGAYMUON: ngayMuon,
       NGAYHENTRA: calcDueDate(ngayMuon, soNgayMuon),
       TRANGTHAI: "Đang Mượn",
@@ -441,7 +456,9 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
   const phieu = await TheoDoiMuonSach.findOne(activeQuery);
 
   if (!phieu) {
-    const existing = await TheoDoiMuonSach.findById(req.params.id);
+    const existing = await TheoDoiMuonSach.findById(req.params.id)
+      .select("TRANGTHAI")
+      .lean();
     if (!existing)
       return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
     return res.status(409).json({
@@ -462,14 +479,16 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
   }
 
   const ngayTra = new Date();
-  const sach = await Sach.findOne({ MASACH: phieu.MASACH });
-  const tienCoc = Number(sach?.TIENCOC) || Number(sach?.DONGIA) || 50000;
+  const sach = await Sach.findOne({ MASACH: phieu.MASACH })
+    .select("TIENCOC DONGIA")
+    .lean();
+  const tienCoc = getBookDeposit(sach, 50000);
   const { tienPhatTre, tichThuCoc } = calcOverdueFine(
     phieu.NGAYHENTRA,
     tienCoc,
     ngayTra,
   );
-  const tienPhatHuHai = Math.max(0, Number(req.body.TIENPHATHUHAI) || 0);
+  const tienPhatHuHai = Math.max(0, Number(req.body?.TIENPHATHUHAI) || 0);
   const tongTienPhat = tienPhatTre + tienPhatHuHai;
 
   const phieuDaTra = await TheoDoiMuonSach.findOneAndUpdate(
@@ -514,8 +533,9 @@ const getSachTreHan = handle(
 const createTheoDoiMuonSach = handle(
   "Lỗi không thể tạo phiếu mượn.",
   async (req, res) => {
-    const { MADOCGIA, MASACH } = req.body;
-    const existing = await TheoDoiMuonSach.findOne({
+    const body = req.body || {};
+    const { MADOCGIA, MASACH } = body;
+    const existing = await TheoDoiMuonSach.exists({
       MADOCGIA,
       MASACH,
       TRANGTHAI: { $in: ACTIVE_STATUSES },
@@ -526,7 +546,7 @@ const createTheoDoiMuonSach = handle(
         .json({ message: "Độc giả đang mượn hoặc chờ duyệt cuốn sách này." });
     }
 
-    const newTDMS = new TheoDoiMuonSach(req.body);
+    const newTDMS = new TheoDoiMuonSach(body);
     if (STOCKED_STATUSES.includes(newTDMS.TRANGTHAI)) {
       const outcome = await withDeductedStock(MASACH, () => newTDMS.save());
       if (!outcome)
@@ -548,11 +568,12 @@ const updateTheoDoiMuonSach = handle(
     if (!existing)
       return res.status(404).json({ message: "Không tìm thấy phiếu mượn." });
 
-    const nextStatus = req.body.TRANGTHAI || existing.TRANGTHAI;
+    const body = req.body || {};
+    const nextStatus = body.TRANGTHAI || existing.TRANGTHAI;
     const wasStocked = STOCKED_STATUSES.includes(existing.TRANGTHAI);
     const nextIsStocked = STOCKED_STATUSES.includes(nextStatus);
     const updateTask = () =>
-      TheoDoiMuonSach.findByIdAndUpdate(req.params.id, req.body, {
+      TheoDoiMuonSach.findByIdAndUpdate(req.params.id, body, {
         new: true,
         runValidators: true,
       });
@@ -601,8 +622,26 @@ const deleteAllTheoDoiMuonSach = handle(
   async (req, res) => {
     const activeLoans = await TheoDoiMuonSach.find({
       TRANGTHAI: { $in: STOCKED_STATUSES },
-    });
-    await Promise.all(activeLoans.map((phieu) => restoreStock(phieu.MASACH)));
+    })
+      .select("MASACH")
+      .lean();
+
+    if (activeLoans.length) {
+      const stockCounts = activeLoans.reduce((acc, { MASACH }) => {
+        acc[MASACH] = (acc[MASACH] || 0) + 1;
+        return acc;
+      }, {});
+
+      await Sach.bulkWrite(
+        Object.entries(stockCounts).map(([MASACH, count]) => ({
+          updateOne: {
+            filter: { MASACH },
+            update: { $inc: { SOQUYEN: count } },
+          },
+        })),
+      );
+    }
+
     const result = await TheoDoiMuonSach.deleteMany({});
     res
       .status(200)

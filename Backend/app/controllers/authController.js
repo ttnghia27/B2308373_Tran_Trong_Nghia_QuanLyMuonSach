@@ -3,6 +3,32 @@ const bcrypt = require("bcryptjs");
 const NhanVien = require("../models/NhanVien");
 const DocGia = require("../models/DocGia");
 
+// ==================== HELPERS ====================
+
+const sanitizeUser = (doc) => {
+  const data = doc.toObject();
+  delete data.PASSWORD;
+  return data;
+};
+
+const generateUniqueDocGiaCode = async () => {
+  while (true) {
+    const rand = Math.floor(100000 + Math.random() * 900000);
+    const code = `DG${rand}`;
+    const exists = await DocGia.exists({ MADOCGIA: code });
+    if (!exists) return code;
+  }
+};
+
+const requireStaffRoles = (allowedRoles, errorMessage) => (req, res, next) => {
+  if (!req.NhanVien || !allowedRoles.includes(req.NhanVien.CHUCVU)) {
+    return res.status(403).json({ message: errorMessage });
+  }
+  next();
+};
+
+// ==================== MIDDLEWARES & CONTROLLERS ====================
+
 const authenticate = async (req, res, next) => {
   try {
     const token = req.header("Authorization")?.replace("Bearer ", "");
@@ -28,7 +54,6 @@ const authenticate = async (req, res, next) => {
     }
 
     const nhanVien = await NhanVien.findById(decoded.id).select("-PASSWORD");
-
     if (!nhanVien) {
       return res.status(401).json({
         message: "Token không hợp lệ",
@@ -56,7 +81,6 @@ const getUser = async (req, res) => {
     }
 
     const nhanVien = req.NhanVien;
-
     if (!nhanVien) {
       return res.status(404).json({
         message: "Không tìm thấy thông tin tài khoản",
@@ -76,26 +100,12 @@ const getUser = async (req, res) => {
   }
 };
 
-const authorizeAdmin = (req, res, next) => {
-  if (!req.NhanVien || req.NhanVien.CHUCVU !== "Admin") {
-    return res.status(403).json({
-      message: "Không có quyền Admin",
-    });
-  }
-  next();
-};
+const authorizeAdmin = requireStaffRoles(["Admin"], "Không có quyền Admin");
 
-const authorizeAdminOrStaff = (req, res, next) => {
-  if (
-    !req.NhanVien ||
-    (req.NhanVien.CHUCVU !== "Admin" && req.NhanVien.CHUCVU !== "Nhân Viên")
-  ) {
-    return res.status(403).json({
-      message: "Không có quyền nhân viên",
-    });
-  }
-  next();
-};
+const authorizeAdminOrStaff = requireStaffRoles(
+  ["Admin", "Nhân Viên"],
+  "Không có quyền nhân viên",
+);
 
 const authorizeDocGia = (req, res, next) => {
   if (!req.DocGia) {
@@ -108,9 +118,9 @@ const authorizeDocGia = (req, res, next) => {
 
 const registerDocGia = async (req, res) => {
   try {
-    const { HOLOT, TEN, NGAYSINH, PHAI, DIACHI, DIENTHOAI, PASSWORD } =
-      req.body;
-    let { MADOCGIA } = req.body;
+    const body = req.body || {};
+    const { HOLOT, TEN, NGAYSINH, PHAI, DIACHI, DIENTHOAI, PASSWORD } = body;
+    let { MADOCGIA } = body;
 
     if (!HOLOT || !TEN || !NGAYSINH || !DIACHI || !DIENTHOAI || !PASSWORD) {
       return res.status(400).json({
@@ -118,50 +128,40 @@ const registerDocGia = async (req, res) => {
       });
     }
 
-    const existingPhone = await DocGia.findOne({ DIENTHOAI: DIENTHOAI.trim() });
+    const phone = String(DIENTHOAI).trim();
+    const existingPhone = await DocGia.exists({ DIENTHOAI: phone });
     if (existingPhone) {
       return res.status(400).json({
         message: "Số điện thoại này đã được đăng ký cho độc giả khác.",
       });
     }
 
-    if (!MADOCGIA || !MADOCGIA.trim()) {
-      let isUnique = false;
-      while (!isUnique) {
-        const rand = Math.floor(100000 + Math.random() * 900000);
-        MADOCGIA = `DG${rand}`;
-        const found = await DocGia.findOne({ MADOCGIA });
-        if (!found) isUnique = true;
-      }
+    if (!MADOCGIA || !String(MADOCGIA).trim()) {
+      MADOCGIA = await generateUniqueDocGiaCode();
     } else {
-      MADOCGIA = MADOCGIA.trim().toUpperCase();
-      const existingDG = await DocGia.findOne({ MADOCGIA });
+      MADOCGIA = String(MADOCGIA).trim().toUpperCase();
+      const existingDG = await DocGia.exists({ MADOCGIA });
       if (existingDG) {
         return res.status(400).json({ message: "Mã độc giả đã tồn tại." });
       }
     }
 
-    const plainPassword = PASSWORD.trim();
-
     const newDocGia = new DocGia({
       MADOCGIA,
-      HOLOT: HOLOT.trim(),
-      TEN: TEN.trim(),
+      HOLOT: String(HOLOT).trim(),
+      TEN: String(TEN).trim(),
       NGAYSINH,
       PHAI: PHAI || "Nam",
-      DIACHI: DIACHI.trim(),
-      DIENTHOAI: DIENTHOAI.trim(),
-      PASSWORD: plainPassword,
+      DIACHI: String(DIACHI).trim(),
+      DIENTHOAI: phone,
+      PASSWORD: String(PASSWORD).trim(),
     });
 
     await newDocGia.save();
 
-    const data = newDocGia.toObject();
-    delete data.PASSWORD;
-
     return res.status(201).json({
       message: "Đăng ký tài khoản độc giả thành công.",
-      data,
+      data: sanitizeUser(newDocGia),
     });
   } catch (error) {
     return res.status(500).json({
@@ -173,8 +173,10 @@ const registerDocGia = async (req, res) => {
 
 const loginDocGia = async (req, res) => {
   try {
-    const username = (req.body.MADOCGIA || req.body.DIENTHOAI || "").trim();
-    const password = req.body.PASSWORD;
+    const body = req.body || {};
+    const rawUsername = body.MADOCGIA || body.DIENTHOAI || "";
+    const username = String(rawUsername).trim();
+    const password = body.PASSWORD;
 
     if (!username || !password) {
       return res.status(400).json({
@@ -194,9 +196,9 @@ const loginDocGia = async (req, res) => {
 
     const isMatch =
       docGia.PASSWORD === password ||
-      (docGia.PASSWORD &&
+      (Boolean(docGia.PASSWORD) &&
         docGia.PASSWORD.startsWith("$2") &&
-        bcrypt.compareSync(password, docGia.PASSWORD));
+        (await bcrypt.compare(String(password), docGia.PASSWORD)));
 
     if (!isMatch) {
       return res.status(401).json({
@@ -210,13 +212,10 @@ const loginDocGia = async (req, res) => {
       { expiresIn: "7d" },
     );
 
-    const data = docGia.toObject();
-    delete data.PASSWORD;
-
     return res.status(200).json({
       message: "Đăng nhập độc giả thành công.",
       token,
-      data,
+      data: sanitizeUser(docGia),
       role: "DocGia",
     });
   } catch (error) {

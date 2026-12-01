@@ -1,12 +1,10 @@
 <template>
   <header
-    class="h-16 bg-bg-card border-b border-border-base px-6 flex items-center justify-between shadow-sm sticky top-0 z-30 font-sans"
+    class="h-16 bg-bg-card border-b border-border-base px-6 flex items-center justify-between sticky top-0 z-30 font-sans"
   >
-    <div class="flex items-center gap-3">
-      <h2 class="text-lg font-bold text-text-main">
-        {{ currentTitle }}
-      </h2>
-    </div>
+    <h2 class="text-lg font-bold text-text-main">
+      {{ currentTitle }}
+    </h2>
 
     <div class="flex items-center gap-3">
       <span class="text-xs text-text-muted hidden sm:inline-block">
@@ -15,7 +13,7 @@
       <button
         type="button"
         @click="handleLogout"
-        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-danger bg-danger-bg hover:bg-danger-hover-bg transition"
+        class="btn btn-danger-soft"
       >
         <i class="fa-solid fa-right-from-bracket"></i>
         <span>Đăng xuất</span>
@@ -38,26 +36,18 @@ const handleLogout = () => {
   router.replace({ name: "Login" });
 };
 
-const currentTitle = computed(() => {
-  switch (route.name) {
-    case "AdminDashboard":
-      return "Trang Chủ Thống Kê";
-    case "Sach":
-      return "Quản Lý Sách";
-    case "DocGia":
-      return "Quản Lý Độc Giả";
-    case "NhanVien":
-      return "Quản Lý Nhân Viên";
-    case "NhaXuatBan":
-      return "Quản Lý Nhà Xuất Bản";
-    case "TheLoai":
-      return "Quản Lý Thể Loại Sách";
-    case "TheoDoiMuonSach":
-      return "Quản Lý Mượn Sách & Duyệt Yêu Cầu";
-    case "ReaderPortal":
-      return "Cổng Dịch Vụ Độc Giả";
-    default:
-      return "Hệ Thống Quản Lý Thư Viện";
-  }
-});
+const TITLE_MAP = {
+  AdminDashboard: "Trang Chủ Thống Kê",
+  Sach: "Quản Lý Sách",
+  DocGia: "Quản Lý Độc Giả",
+  NhanVien: "Quản Lý Nhân Viên",
+  NhaXuatBan: "Quản Lý Nhà Xuất Bản",
+  TheLoai: "Quản Lý Thể Loại Sách",
+  TheoDoiMuonSach: "Quản Lý Mượn Sách & Duyệt Yêu Cầu",
+  ReaderPortal: "Cổng Dịch Vụ Độc Giả",
+};
+
+const currentTitle = computed(
+  () => TITLE_MAP[route.name] || "Hệ Thống Quản Lý Thư Viện",
+);
 </script>

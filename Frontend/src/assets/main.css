@@ -3,20 +3,20 @@
 
 @theme {
   /* === Màu chủ đạo (Brand - Emerald) === */
-  --color-primary: #059669; /* emerald-600 */
-  --color-primary-hover: #047857; /* emerald-700 */
-  --color-primary-active: #065f46; /* emerald-800 */
-  --color-primary-soft: rgb(5 150 105 / 0.2);
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-active: #065f46;
+  --color-primary-soft: rgb(5 150 105 / 0.12);
   --color-primary-border: rgb(16 185 129 / 0.3);
-  --color-primary-light: #34d399; /* emerald-400 */
+  --color-primary-light: #34d399;
 
   /* === Sidebar tối === */
-  --color-sidebar: #0f172a; /* slate-900 */
-  --color-sidebar-divider: #1e293b; /* slate-800 */
-  --color-sidebar-foreground: #cbd5e1; /* slate-300 */
-  --color-sidebar-heading: #e2e8f0; /* slate-200 */
-  --color-sidebar-hover: #1e293b; /* slate-800 */
-  --color-sidebar-user: rgb(30 41 59 / 0.6);
+  --color-sidebar: #0f172a;
+  --color-sidebar-divider: #1e293b;
+  --color-sidebar-foreground: #cbd5e1;
+  --color-sidebar-heading: #e2e8f0;
+  --color-sidebar-hover: #1e293b;
+  --color-sidebar-user: rgb(30 41 59 / 0.65);
   --color-sidebar-user-border: rgb(51 65 85 / 0.6);
 
   /* === Font chữ === */
@@ -25,47 +25,169 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* === Màu nền & Viền (Surface & Border) === */
-  --color-bg-page: #f8fafc; /* slate-50 */
-  --color-bg-card: #ffffff; /* white */
-  --color-bg-input: #f8fafc; /* slate-50 */
-  --color-border-base: #e2e8f0; /* slate-200 */
-  --color-border-input: #cbd5e1; /* slate-300 */
-  --color-border-subtle: #f1f5f9; /* slate-100 */
+  --color-bg-page: #f8fafc;
+  --color-bg-card: #ffffff;
+  --color-bg-input: #f8fafc;
+  --color-border-base: #e2e8f0;
+  --color-border-input: #cbd5e1;
+  --color-border-subtle: #f1f5f9;
 
-  /* === Màu chữ (Chữ đen & Chữ trong nút trắng) === */
-  --color-text-main: #000000; /* Chữ chính màu đen */
-  --color-text-label: #000000; /* Nhãn label màu đen */
-  --color-text-muted: #64748b; /* Placeholder / Icon (slate-500) */
-  --color-btn-text: #ffffff; /* Chữ trong nút màu trắng */
+  /* === Màu chữ === */
+  --color-text-main: #0f172a;
+  --color-text-label: #334155;
+  --color-text-muted: #64748b;
+  --color-btn-text: #ffffff;
 
-  /* === Màu thông báo lỗi (Alert) === */
-  --color-danger: #dc2626; /* red-600 */
-  --color-danger-hover: #b91c1c; /* red-700 */
-  --color-danger-bg: #fef2f2; /* red-50 */
-  --color-danger-hover-bg: #fee2e2; /* red-100 */
-  --color-danger-border: #fecaca; /* red-200 */
+  /* === Trạng thái (Alert & Badge) === */
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-danger-hover-bg: #fee2e2;
+  --color-danger-border: #fecaca;
 
-  /* === Trạng thái thành công, cảnh báo và thông tin === */
   --color-success: #059669;
   --color-success-bg: #ecfdf5;
   --color-success-border: #a7f3d0;
+
   --color-warning: #b45309;
   --color-warning-hover: #92400e;
   --color-warning-bg: #fffbeb;
   --color-warning-border: #fde68a;
+
   --color-info: #0369a1;
   --color-info-bg: #f0f9ff;
   --color-info-border: #bae6fd;
 
-  /* === Bo góc (Radius) === */
-  --radius-card: 0.2rem; /* rounded-3xl */
-  --radius-input: 1.5rem; /* rounded-xl */
-  --radius-btn: 1.75rem; /* rounded-xl */
+  /* === Bo góc thống nhất === */
+  --radius-card: 0.75rem;
+  --radius-input: 0.5rem;
+  --radius-btn: 0.5rem;
 
-  /* === Bóng nhẹ cho thẻ === */
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06);
+  /* === Bóng nhẹ cho card === */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
 }
 
 #app {
   min-height: 100vh;
+}
+
+@layer components {
+  /* === Bố cục trang chung === */
+  .page-container {
+    @apply space-y-5 text-text-main;
+  }
+
+  .page-header {
+    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-3;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-text-main;
+  }
+
+  .card-box {
+    @apply bg-bg-card rounded-card border border-border-base shadow-card;
+  }
+
+  /* === Form & Input === */
+  .form-label {
+    @apply block text-xs font-semibold uppercase tracking-wide text-text-label mb-1.5;
+  }
+
+  .form-input {
+    @apply w-full rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs text-text-main placeholder:text-text-muted outline-none transition-colors focus:bg-bg-card focus:border-primary disabled:bg-bg-page disabled:opacity-70;
+  }
+
+  .form-input-lg {
+    @apply w-full rounded-input border border-border-input bg-bg-input px-3.5 py-2.5 text-sm text-text-main placeholder:text-text-muted outline-none transition-colors focus:bg-bg-card focus:border-primary;
+  }
+
+  /* === Nút bấm (Buttons) === */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-btn px-4 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply bg-primary hover:bg-primary-hover active:bg-primary-active text-btn-text;
+  }
+
+  .btn-secondary {
+    @apply border border-border-base bg-bg-card hover:bg-bg-page text-text-label;
+  }
+
+  .btn-danger {
+    @apply bg-danger hover:bg-danger-hover text-btn-text;
+  }
+
+  .btn-danger-soft {
+    @apply bg-danger-bg text-danger hover:bg-danger-hover-bg;
+  }
+
+  .btn-icon-edit {
+    @apply inline-flex items-center justify-center px-2.5 py-1.5 rounded-btn bg-primary/10 text-primary hover:bg-primary/20 text-xs transition-colors cursor-pointer;
+  }
+
+  .btn-icon-delete {
+    @apply inline-flex items-center justify-center px-2.5 py-1.5 rounded-btn bg-danger-bg text-danger hover:bg-danger-hover-bg text-xs transition-colors cursor-pointer;
+  }
+
+  /* === Tab lọc === */
+  .tab-btn {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-btn text-xs font-semibold transition-colors cursor-pointer;
+  }
+
+  .tab-btn-active {
+    @apply bg-primary text-btn-text;
+  }
+
+  .tab-btn-idle {
+    @apply bg-bg-input text-text-label hover:bg-border-base;
+  }
+
+  /* === Bảng dữ liệu (Data Table) === */
+  .data-table {
+    @apply w-full text-left text-xs;
+  }
+
+  .data-table thead tr {
+    @apply border-b border-border-base bg-bg-page text-text-label uppercase tracking-wider;
+  }
+
+  .data-table th {
+    @apply py-3 px-4 font-semibold;
+  }
+
+  .data-table tbody {
+    @apply divide-y divide-border-base;
+  }
+
+  .data-table tbody tr {
+    @apply hover:bg-bg-page/70 transition-colors;
+  }
+
+  .data-table td {
+    @apply py-3 px-4;
+  }
+
+  /* === Alert & Badge === */
+  .alert-success {
+    @apply rounded-card border border-success-border bg-success-bg p-3 text-xs text-success flex items-center justify-between gap-2;
+  }
+
+  .alert-danger {
+    @apply rounded-card border border-danger-border bg-danger-bg p-3 text-xs text-danger flex items-center justify-between gap-2;
+  }
+
+  .alert-warning {
+    @apply rounded-card border border-warning-border bg-warning-bg p-3 text-xs text-warning;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold;
+  }
+
+  /* === Sidebar Link === */
+  .sidebar-link {
+    @apply flex items-center gap-2.5 px-3 py-2.5 rounded-btn text-sm font-medium text-sidebar-foreground hover:bg-sidebar-hover hover:text-white transition-colors;
+  }
 }

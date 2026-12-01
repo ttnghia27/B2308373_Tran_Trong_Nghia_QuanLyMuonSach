@@ -1,181 +1,149 @@
 <template>
-  <div class="space-y-6 text-text-main">
-    <!-- Header -->
-    <div
-      class="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-    >
-      <h1 class="text-2xl font-extrabold tracking-tight">Nhà Xuất Bản</h1>
-      <button
-        type="button"
-        @click="openModal()"
-        class="px-4 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center gap-1.5"
-      >
+  <div class="page-container">
+    <!-- Tiêu đề & Nút thêm -->
+    <div class="page-header">
+      <h1 class="page-title">Nhà Xuất Bản</h1>
+      <button type="button" @click="openModal()" class="btn btn-primary">
         <i class="fa-solid fa-plus"></i>
         <span>Thêm nhà xuất bản</span>
       </button>
     </div>
 
-    <!-- Search -->
+    <!-- Thanh tìm kiếm -->
     <form
       @submit.prevent
-      class="pb-3 flex flex-col sm:flex-row gap-2"
+      class="flex flex-col sm:flex-row gap-2"
       role="search"
     >
       <div class="relative flex-1">
         <i
-          class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs"
+          class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"
         ></i>
         <input
           v-model.trim="searchKeyword"
           type="search"
           placeholder="Tìm kiếm NXB theo mã, tên hoặc địa chỉ..."
-          :class="[inputClass, 'pl-9 pr-4 placeholder:text-text-muted']"
+          class="form-input pl-9"
         />
       </div>
-      <button
-        type="submit"
-        class="p-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center justify-center gap-2"
-      >
+      <button type="submit" class="btn btn-primary">
         <i class="fa-solid fa-magnifying-glass"></i>
         <span>Tìm kiếm</span>
       </button>
     </form>
 
-    <!-- Table -->
-    <div
-      class="bg-bg-card rounded-card border border-border-base shadow-sm overflow-x-auto"
-    >
-      <table class="w-full text-left text-xs">
-        <thead>
-          <tr class="uppercase font-sans tracking-wider border-b">
-            <th class="py-3 px-3.5">Mã NXB</th>
-            <th class="py-3 px-3.5">Tên Nhà Xuất Bản</th>
-            <th class="py-3 px-3.5">Địa Chỉ</th>
-            <th class="py-3 px-3.5 text-right">Tùy Chỉnh</th>
-          </tr>
-        </thead>
+    <!-- Bảng danh sách nhà xuất bản -->
+    <div class="card-box overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã NXB</th>
+              <th>Tên Nhà Xuất Bản</th>
+              <th>Địa Chỉ</th>
+              <th class="text-right">Tùy Chỉnh</th>
+            </tr>
+          </thead>
 
-        <tbody class="divide-y divide-border-base">
-          <tr
-            v-for="nxb in filteredList"
-            :key="nxb._id"
-            class="hover:bg-bg-page"
-          >
-            <td class="py-3 px-3.5">{{ nxb.MANXB }}</td>
-            <td class="py-3 px-3.5">{{ nxb.TENNXB }}</td>
-            <td class="py-3 px-3.5" :title="nxb.DIACHI">
-              {{ nxb.DIACHI || "Chưa cập nhật địa chỉ" }}
-            </td>
-            <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
-              <button
-                type="button"
-                @click="openModal(nxb)"
-                class="px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-semibold"
-                title="Sửa"
-              >
-                <i class="fa-solid fa-pen-to-square"></i>
-              </button>
-              <button
-                v-if="auth.isAdmin"
-                type="button"
-                @click="handleDelete(nxb._id)"
-                class="px-2.5 py-1.5 rounded-lg bg-danger-bg text-danger hover:opacity-80 font-semibold"
-                title="Xóa NXB (Chỉ Admin)"
-              >
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </td>
-          </tr>
+          <tbody>
+            <tr v-for="nxb in filteredList" :key="nxb._id">
+              <td>{{ nxb.MANXB }}</td>
+              <td>{{ nxb.TENNXB }}</td>
+              <td :title="nxb.DIACHI">
+                {{ nxb.DIACHI || "Chưa cập nhật địa chỉ" }}
+              </td>
+              <td class="text-right space-x-1.5 whitespace-nowrap">
+                <button
+                  type="button"
+                  @click="openModal(nxb)"
+                  class="btn-icon-edit"
+                  title="Sửa"
+                >
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button
+                  v-if="auth.isAdmin"
+                  type="button"
+                  @click="handleDelete(nxb._id)"
+                  class="btn-icon-delete"
+                  title="Xóa NXB (Chỉ Admin)"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>
 
-          <tr v-if="!filteredList.length">
-            <td colspan="4" class="text-center py-12 text-text-muted">
-              {{
-                isLoading
-                  ? "Đang tải dữ liệu..."
-                  : "Không tìm thấy nhà xuất bản nào."
-              }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            <tr v-if="!filteredList.length">
+              <td colspan="4" class="text-center py-10 text-text-muted">
+                {{
+                  isLoading
+                    ? "Đang tải dữ liệu..."
+                    : "Không tìm thấy nhà xuất bản nào."
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Modal -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-text-main/50 p-4 overflow-y-auto"
+    <!-- Modal thêm / sửa NXB -->
+    <BaseModal
+      :show="showModal"
+      :title="isEdit ? 'Cập Nhật Nhà Xuất Bản' : 'Thêm Nhà Xuất Bản Mới'"
+      @close="showModal = false"
     >
-      <div
-        class="w-full max-w-md rounded-card bg-bg-card p-6 shadow-2xl space-y-4"
-      >
-        <div class="flex items-center justify-between pb-3">
-          <h3 class="font-bold text-base">
-            {{ isEdit ? "Cập Nhật Nhà Xuất Bản" : "Thêm Nhà Xuất Bản Mới" }}
-          </h3>
+      <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
+        <div>
+          <label class="form-label">Mã nhà xuất bản</label>
+          <input
+            v-model.trim="form.MANXB"
+            :disabled="isEdit"
+            required
+            class="form-input uppercase"
+          />
+        </div>
+
+        <div>
+          <label class="form-label">Tên nhà xuất bản</label>
+          <input v-model.trim="form.TENNXB" required class="form-input" />
+        </div>
+
+        <div>
+          <label class="form-label">Địa chỉ</label>
+          <textarea
+            v-model.trim="form.DIACHI"
+            rows="3"
+            class="form-input"
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-border-subtle">
           <button
             type="button"
             @click="showModal = false"
-            class="text-text-muted hover:text-text-main"
+            class="btn btn-secondary"
           >
-            <i class="fa-solid fa-xmark"></i>
+            Hủy
+          </button>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="btn btn-primary"
+          >
+            <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
+            <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm NXB" }}</span>
           </button>
         </div>
-
-        <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
-          <div>
-            <label class="block font-bold text-text-label mb-1"
-              >MÃ NHÀ XUẤT BẢN</label
-            >
-            <input
-              v-model.trim="form.MANXB"
-              :disabled="isEdit"
-              required
-              :class="[inputClass, 'uppercase disabled:bg-bg-page']"
-            />
-          </div>
-
-          <div>
-            <label class="block font-bold text-text-label mb-1"
-              >TÊN NHÀ XUẤT BẢN</label
-            >
-            <input v-model.trim="form.TENNXB" required :class="inputClass" />
-          </div>
-
-          <div>
-            <label class="block font-bold text-text-label mb-1">ĐỊA CHỈ</label>
-            <textarea
-              v-model.trim="form.DIACHI"
-              rows="3"
-              :class="inputClass"
-            ></textarea>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-3">
-            <button
-              type="button"
-              @click="showModal = false"
-              class="px-4 py-2 rounded-btn border border-border-base font-semibold text-text-label hover:bg-bg-page"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="px-5 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text font-bold flex items-center gap-1.5"
-            >
-              <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
-              <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm NXB" }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useAuthStore } from "@/stores/auth";
+import BaseModal from "@/components/BaseModal.vue";
 import nhaxuatbanService from "@/services/nhaxuatbanService";
 
 const auth = useAuthStore();
@@ -187,9 +155,6 @@ const isSubmitting = ref(false);
 const showModal = ref(false);
 const editingId = ref(null);
 const isEdit = computed(() => Boolean(editingId.value));
-
-const inputClass =
-  "w-full rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs focus:bg-bg-card focus:border-primary outline-none";
 
 const emptyForm = () => ({ MANXB: "", TENNXB: "", DIACHI: "" });
 const form = ref(emptyForm());

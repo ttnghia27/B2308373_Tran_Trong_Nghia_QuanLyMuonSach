@@ -1,168 +1,136 @@
 <template>
-  <div class="space-y-6 text-text-main">
-    <!-- Header -->
-    <div
-      class="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-    >
-      <h1 class="text-2xl font-extrabold tracking-tight">Thể Loại Sách</h1>
-      <button
-        type="button"
-        @click="openModal()"
-        class="px-4 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center gap-1.5"
-      >
+  <div class="page-container">
+    <!-- Tiêu đề & Nút thêm -->
+    <div class="page-header">
+      <h1 class="page-title">Thể Loại Sách</h1>
+      <button type="button" @click="openModal()" class="btn btn-primary">
         <i class="fa-solid fa-plus"></i>
         <span>Thêm thể loại</span>
       </button>
     </div>
 
-    <!-- Search -->
+    <!-- Thanh tìm kiếm -->
     <form
       @submit.prevent
-      class="pb-3 flex flex-col sm:flex-row gap-2"
+      class="flex flex-col sm:flex-row gap-2"
       role="search"
     >
       <div class="relative flex-1">
         <i
-          class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs"
+          class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"
         ></i>
         <input
           v-model.trim="searchKeyword"
           type="search"
           placeholder="Tìm kiếm thể loại theo mã, tên..."
-          :class="[inputClass, 'pl-9 pr-4 placeholder:text-text-muted']"
+          class="form-input pl-9"
         />
       </div>
-      <button
-        type="submit"
-        class="p-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center justify-center gap-2"
-      >
+      <button type="submit" class="btn btn-primary">
         <i class="fa-solid fa-magnifying-glass"></i>
         <span>Tìm kiếm</span>
       </button>
     </form>
 
-    <!-- Table -->
-    <div
-      class="bg-bg-card rounded-card border border-border-base shadow-sm overflow-x-auto"
-    >
-      <table class="w-full text-left text-xs">
-        <thead>
-          <tr class="uppercase font-sans tracking-wider border-b">
-            <th class="py-3 px-3.5">Mã Thể Loại</th>
-            <th class="py-3 px-3.5">Tên Thể Loại</th>
-            <th class="py-3 px-3.5 text-right">Tùy Chỉnh</th>
-          </tr>
-        </thead>
+    <!-- Bảng danh sách thể loại -->
+    <div class="card-box overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã Thể Loại</th>
+              <th>Tên Thể Loại</th>
+              <th class="text-right">Tùy Chỉnh</th>
+            </tr>
+          </thead>
 
-        <tbody class="divide-y divide-border-base">
-          <tr v-for="tl in filteredList" :key="tl._id" class="hover:bg-bg-page">
-            <td class="py-3 px-3.5">{{ tl.MATHELOAI || tl.MATL }}</td>
-            <td class="py-3 px-3.5">{{ tl.TENTHELOAI || tl.TENTL }}</td>
-            <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
-              <button
-                type="button"
-                @click="openModal(tl)"
-                class="px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-semibold"
-                title="Sửa"
-              >
-                <i class="fa-solid fa-pen-to-square"></i>
-              </button>
-              <button
-                v-if="auth.isAdmin"
-                type="button"
-                @click="handleDelete(tl._id)"
-                class="px-2.5 py-1.5 rounded-lg bg-danger-bg text-danger hover:opacity-80 font-semibold"
-                title="Xóa thể loại (Chỉ Admin)"
-              >
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </td>
-          </tr>
+          <tbody>
+            <tr v-for="tl in filteredList" :key="tl._id">
+              <td>{{ tl.MATHELOAI || tl.MATL }}</td>
+              <td>{{ tl.TENTHELOAI || tl.TENTL }}</td>
+              <td class="text-right space-x-1.5 whitespace-nowrap">
+                <button
+                  type="button"
+                  @click="openModal(tl)"
+                  class="btn-icon-edit"
+                  title="Sửa"
+                >
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button
+                  v-if="auth.isAdmin"
+                  type="button"
+                  @click="handleDelete(tl._id)"
+                  class="btn-icon-delete"
+                  title="Xóa thể loại (Chỉ Admin)"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>
 
-          <tr v-if="!filteredList.length">
-            <td colspan="3" class="text-center py-12 text-text-muted">
-              {{
-                isLoading
-                  ? "Đang tải dữ liệu..."
-                  : "Không tìm thấy thể loại nào."
-              }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            <tr v-if="!filteredList.length">
+              <td colspan="3" class="text-center py-10 text-text-muted">
+                {{
+                  isLoading
+                    ? "Đang tải dữ liệu..."
+                    : "Không tìm thấy thể loại nào."
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Modal -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-text-main/50 p-4 overflow-y-auto"
+    <!-- Modal thêm / sửa thể loại -->
+    <BaseModal
+      :show="showModal"
+      :title="isEdit ? 'Cập Nhật Thể Loại' : 'Thêm Thể Loại Sách Mới'"
+      @close="showModal = false"
     >
-      <div
-        class="w-full max-w-md rounded-card bg-bg-card p-6 shadow-2xl space-y-4"
-      >
-        <div class="flex items-center justify-between pb-3">
-          <h3 class="font-bold text-base">
-            {{ isEdit ? "Cập Nhật Thể Loại" : "Thêm Thể Loại Sách Mới" }}
-          </h3>
+      <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
+        <div>
+          <label class="form-label">Mã thể loại</label>
+          <input
+            v-model.trim="form.MATHELOAI"
+            :disabled="isEdit"
+            required
+            class="form-input font-mono uppercase"
+          />
+        </div>
+
+        <div>
+          <label class="form-label">Tên thể loại</label>
+          <input v-model.trim="form.TENTHELOAI" required class="form-input" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-border-subtle">
           <button
             type="button"
             @click="showModal = false"
-            class="text-text-muted hover:text-text-main"
+            class="btn btn-secondary"
           >
-            <i class="fa-solid fa-xmark"></i>
+            Hủy
+          </button>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="btn btn-primary"
+          >
+            <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
+            <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm Thể Loại" }}</span>
           </button>
         </div>
-
-        <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
-          <div>
-            <label class="block font-bold text-text-label mb-1"
-              >MÃ THỂ LOẠI</label
-            >
-            <input
-              v-model.trim="form.MATHELOAI"
-              :disabled="isEdit"
-              required
-              :class="[inputClass, 'font-mono uppercase disabled:bg-bg-page']"
-            />
-          </div>
-
-          <div>
-            <label class="block font-bold text-text-label mb-1"
-              >TÊN THỂ LOẠI</label
-            >
-            <input
-              v-model.trim="form.TENTHELOAI"
-              required
-              :class="inputClass"
-            />
-          </div>
-
-          <div class="flex justify-end gap-3 pt-3">
-            <button
-              type="button"
-              @click="showModal = false"
-              class="px-4 py-2 rounded-btn border border-border-base font-semibold text-text-label hover:bg-bg-page"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="px-5 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text font-bold flex items-center gap-1.5"
-            >
-              <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
-              <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm Thể Loại" }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useAuthStore } from "@/stores/auth";
+import BaseModal from "@/components/BaseModal.vue";
 import theloaiService from "@/services/theloaiService";
 
 const auth = useAuthStore();
@@ -174,9 +142,6 @@ const isSubmitting = ref(false);
 const showModal = ref(false);
 const editingId = ref(null);
 const isEdit = computed(() => Boolean(editingId.value));
-
-const inputClass =
-  "w-full rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs focus:bg-bg-card focus:border-primary outline-none";
 
 const emptyForm = () => ({ MATHELOAI: "", TENTHELOAI: "" });
 const form = ref(emptyForm());

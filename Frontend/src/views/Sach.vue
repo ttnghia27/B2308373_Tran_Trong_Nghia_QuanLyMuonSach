@@ -1,316 +1,265 @@
 <template>
-  <div class="space-y-6 text-text-main">
-    <!-- Header -->
-    <div
-      class="pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-    >
-      <h1 class="text-2xl font-extrabold tracking-tight">Sách</h1>
-      <button
-        type="button"
-        @click="openModal()"
-        class="px-4 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center gap-1.5 transition-colors"
-      >
+  <div class="page-container">
+    <!-- Tiêu đề & Nút thêm -->
+    <div class="page-header">
+      <h1 class="page-title">Sách</h1>
+      <button type="button" @click="openModal()" class="btn btn-primary">
         <i class="fa-solid fa-plus"></i>
         <span>Thêm sách</span>
       </button>
     </div>
 
-    <!-- Search -->
+    <!-- Thanh tìm kiếm -->
     <form
       @submit.prevent
-      class="pb-3 flex flex-col sm:flex-row gap-2"
+      class="flex flex-col sm:flex-row gap-2"
       role="search"
     >
       <div class="relative flex-1">
         <i
-          class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs"
+          class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"
         ></i>
         <input
           v-model.trim="searchKeyword"
           type="search"
           placeholder="Tìm theo tên sách, tác giả, mã sách..."
-          :class="[inputClass, 'pl-9 pr-4 placeholder:text-text-muted']"
+          class="form-input pl-9"
         />
       </div>
-      <button
-        type="submit"
-        class="p-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text text-xs font-bold flex items-center justify-center gap-2"
-      >
+      <button type="submit" class="btn btn-primary">
         <i class="fa-solid fa-magnifying-glass"></i>
         <span>Tìm kiếm</span>
       </button>
     </form>
 
-    <!-- Table -->
-    <div
-      class="bg-bg-card rounded-card border border-border-base shadow-sm overflow-x-auto"
-    >
-      <table class="w-full text-left text-xs">
-        <thead>
-          <tr class="uppercase font-sans tracking-wider border-b">
-            <th class="py-3 px-3.5">Mã Sách</th>
-            <th class="py-3 px-3.5">Bìa Sách</th>
-            <th class="py-3 px-3.5">Tên Sách</th>
-            <th class="py-3 px-3.5">Tác Giả / Nguồn Gốc</th>
-            <th class="py-3 px-3.5">Đơn Giá</th>
-            <th class="py-3 px-3.5">Tiền Cọc</th>
-            <th class="py-3 px-3.5">Số Quyển</th>
-            <th class="py-3 px-3.5 text-right">Tùy Chỉnh</th>
-          </tr>
-        </thead>
+    <!-- Bảng danh sách sách -->
+    <div class="card-box overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã Sách</th>
+              <th>Bìa Sách</th>
+              <th>Tên Sách</th>
+              <th>Tác Giả / Nguồn Gốc</th>
+              <th>Đơn Giá</th>
+              <th>Tiền Cọc</th>
+              <th>Số Quyển</th>
+              <th class="text-right">Tùy Chỉnh</th>
+            </tr>
+          </thead>
 
-        <tbody class="divide-y divide-border-base">
-          <tr
-            v-for="book in filteredBooks"
-            :key="book._id"
-            class="hover:bg-bg-page transition-colors"
-          >
-            <td class="py-3 px-3.5">{{ book.MASACH }}</td>
-            <td class="py-3 px-3.5">
-              <div
-                class="h-12 w-9 rounded-md bg-bg-input border border-border-base overflow-hidden flex items-center justify-center"
-              >
-                <img
-                  v-if="book.HINHAH || book.HINHANH"
-                  :src="book.HINHAH || book.HINHANH"
-                  class="h-full w-full object-cover"
-                  alt="cover"
-                />
-                <i v-else class="fa-solid fa-book text-text-muted"></i>
-              </div>
-            </td>
-            <td class="py-3 px-3.5">
-              <div class="font-bold">{{ book.TENSACH }}</div>
-              <div>Năm xuất bản: {{ book.NAMXUATBAN }}</div>
-            </td>
-            <td class="py-3 px-3.5">
-              {{ book["NGUONGOC/TACGIA"] || book.TACGIA }}
-            </td>
-            <td class="py-3 px-3.5">{{ formatCurrency(book.DONGIA) }}</td>
-            <td class="py-3 px-3.5">
-              {{ formatCurrency(book.TIENCOC || book.DONGIA) }}
-            </td>
-            <td class="py-3 px-3.5">
-              {{ book.SOQUYEN > 0 ? book.SOQUYEN : "Hết sách" }}
-            </td>
-            <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
-              <button
-                type="button"
-                @click="openModal(book)"
-                class="px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-semibold transition-colors"
-                title="Sửa sách"
-              >
-                <i class="fa-solid fa-pen-to-square"></i>
-              </button>
-              <button
-                v-if="auth.isAdmin"
-                type="button"
-                @click="handleDelete(book._id)"
-                class="px-2.5 py-1.5 rounded-lg bg-danger-bg text-danger hover:opacity-80 font-semibold transition-colors"
-                title="Xóa sách (Chỉ Admin)"
-              >
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </td>
-          </tr>
+          <tbody>
+            <tr v-for="book in filteredBooks" :key="book._id">
+              <td>{{ book.MASACH }}</td>
+              <td>
+                <div
+                  class="h-12 w-9 rounded-md bg-bg-input border border-border-base overflow-hidden flex items-center justify-center"
+                >
+                  <img
+                    v-if="book.HINHAH || book.HINHANH"
+                    :src="book.HINHAH || book.HINHANH"
+                    class="h-full w-full object-cover"
+                    alt="cover"
+                  />
+                  <i v-else class="fa-solid fa-book text-text-muted"></i>
+                </div>
+              </td>
+              <td>
+                <div class="font-bold">{{ book.TENSACH }}</div>
+                <div class="text-text-muted">
+                  Năm xuất bản: {{ book.NAMXUATBAN }}
+                </div>
+              </td>
+              <td>{{ book["NGUONGOC/TACGIA"] || book.TACGIA }}</td>
+              <td>{{ formatCurrency(book.DONGIA) }}</td>
+              <td>{{ formatCurrency(book.TIENCOC || book.DONGIA) }}</td>
+              <td>{{ book.SOQUYEN > 0 ? book.SOQUYEN : "Hết sách" }}</td>
+              <td class="text-right space-x-1.5 whitespace-nowrap">
+                <button
+                  type="button"
+                  @click="openModal(book)"
+                  class="btn-icon-edit"
+                  title="Sửa sách"
+                >
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button
+                  v-if="auth.isAdmin"
+                  type="button"
+                  @click="handleDelete(book._id)"
+                  class="btn-icon-delete"
+                  title="Xóa sách (Chỉ Admin)"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>
 
-          <tr v-if="!filteredBooks.length">
-            <td colspan="8" class="text-center py-12 text-text-muted">
-              {{
-                isLoading
-                  ? "Đang tải dữ liệu..."
-                  : "Không tìm thấy cuốn sách nào phù hợp."
-              }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            <tr v-if="!filteredBooks.length">
+              <td colspan="8" class="text-center py-10 text-text-muted">
+                {{
+                  isLoading
+                    ? "Đang tải dữ liệu..."
+                    : "Không tìm thấy cuốn sách nào phù hợp."
+                }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Modal -->
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-text-main/50 p-4 overflow-y-auto"
+    <!-- Modal thêm / sửa sách -->
+    <BaseModal
+      :show="showModal"
+      :title="isEdit ? 'Cập Nhật Thông Tin Sách' : 'Thêm Sách Mới'"
+      max-width="max-w-lg"
+      @close="closeModal"
     >
-      <div
-        class="w-full max-w-lg rounded-card bg-bg-card p-6 shadow-2xl my-8 space-y-4"
-      >
-        <div class="flex items-center justify-between pb-3">
-          <h3 class="font-bold text-base">
-            {{ isEdit ? "Cập Nhật Thông Tin Sách" : "Thêm Sách Mới" }}
-          </h3>
+      <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Mã sách</label>
+            <input
+              v-model.trim="form.MASACH"
+              :disabled="isEdit"
+              required
+              class="form-input font-mono uppercase"
+            />
+          </div>
+          <div>
+            <label class="form-label">Tên sách</label>
+            <input v-model.trim="form.TENSACH" required class="form-input" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Thể loại</label>
+            <select v-model="form.MATL" required class="form-input">
+              <option
+                v-for="tl in theLoaiList"
+                :key="tl.MATL || tl.MATHELOAI"
+                :value="tl.MATL || tl.MATHELOAI"
+              >
+                {{ tl.TENTL || tl.TENTHELOAI }}
+              </option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Nhà xuất bản</label>
+            <select v-model="form.MANXB" required class="form-input">
+              <option
+                v-for="nxb in nxbList"
+                :key="nxb.MANXB"
+                :value="nxb.MANXB"
+              >
+                {{ nxb.TENNXB }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="form-label">Tác giả / Nguồn gốc</label>
+            <input
+              v-model.trim="form['NGUONGOC/TACGIA']"
+              required
+              class="form-input"
+            />
+          </div>
+          <div>
+            <label class="form-label">Năm xuất bản</label>
+            <input
+              v-model.number="form.NAMXUATBAN"
+              type="number"
+              required
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="form-label">Đơn giá (VNĐ)</label>
+            <input
+              v-model.number="form.DONGIA"
+              type="number"
+              min="0"
+              required
+              class="form-input"
+            />
+          </div>
+          <div>
+            <label class="form-label">Tiền cọc (VNĐ)</label>
+            <input
+              v-model.number="form.TIENCOC"
+              type="number"
+              min="0"
+              required
+              class="form-input"
+            />
+          </div>
+          <div>
+            <label class="form-label">Số quyển tồn</label>
+            <input
+              v-model.number="form.SOQUYEN"
+              type="number"
+              min="0"
+              required
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="book-cover" class="form-label">Ảnh bìa sách</label>
+          <input
+            id="book-cover"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            @change="handleImageChange"
+            class="form-input"
+          />
+          <p class="mt-1 text-[11px] text-text-muted">
+            JPG, PNG hoặc WEBP, tối đa 5 MB.
+          </p>
+          <img
+            v-if="imagePreview"
+            :src="imagePreview"
+            alt="Xem trước ảnh bìa"
+            class="mt-3 h-32 w-24 rounded-input border border-border-base object-cover"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-border-subtle">
           <button
             type="button"
             @click="closeModal"
-            class="text-text-muted hover:text-text-main"
+            class="btn btn-secondary"
           >
-            <i class="fa-solid fa-xmark"></i>
+            Hủy
+          </button>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="btn btn-primary"
+          >
+            <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
+            <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm Vào Kho" }}</span>
           </button>
         </div>
-
-        <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >MÃ SÁCH</label
-              >
-              <input
-                v-model.trim="form.MASACH"
-                :disabled="isEdit"
-                required
-                :class="[inputClass, 'font-mono uppercase disabled:bg-bg-page']"
-              />
-            </div>
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >TÊN SÁCH</label
-              >
-              <input v-model.trim="form.TENSACH" required :class="inputClass" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >THỂ LOẠI</label
-              >
-              <select v-model="form.MATL" required :class="inputClass">
-                <option
-                  v-for="tl in theLoaiList"
-                  :key="tl.MATL || tl.MATHELOAI"
-                  :value="tl.MATL || tl.MATHELOAI"
-                >
-                  {{ tl.TENTL || tl.TENTHELOAI }}
-                </option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >NHÀ XUẤT BẢN</label
-              >
-              <select v-model="form.MANXB" required :class="inputClass">
-                <option
-                  v-for="nxb in nxbList"
-                  :key="nxb.MANXB"
-                  :value="nxb.MANXB"
-                >
-                  {{ nxb.TENNXB }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >TÁC GIẢ / NGUỒN GỐC</label
-              >
-              <input
-                v-model.trim="form['NGUONGOC/TACGIA']"
-                required
-                :class="inputClass"
-              />
-            </div>
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >NĂM XUẤT BẢN</label
-              >
-              <input
-                v-model.number="form.NAMXUATBAN"
-                type="number"
-                required
-                :class="inputClass"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3">
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >ĐƠN GIÁ (VNĐ)</label
-              >
-              <input
-                v-model.number="form.DONGIA"
-                type="number"
-                min="0"
-                required
-                :class="inputClass"
-              />
-            </div>
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >TIỀN CỌC (VNĐ)</label
-              >
-              <input
-                v-model.number="form.TIENCOC"
-                type="number"
-                min="0"
-                required
-                :class="inputClass"
-              />
-            </div>
-            <div>
-              <label class="block font-bold text-text-label mb-1"
-                >SỐ QUYỂN TỒN</label
-              >
-              <input
-                v-model.number="form.SOQUYEN"
-                type="number"
-                min="0"
-                required
-                :class="inputClass"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="book-cover" class="block font-bold text-text-label mb-1"
-              >ẢNH BÌA SÁCH</label
-            >
-            <input
-              id="book-cover"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              @change="handleImageChange"
-              :class="inputClass"
-            />
-            <p class="mt-1 text-[10px] text-text-muted">
-              JPG, PNG hoặc WEBP, tối đa 5 MB.
-            </p>
-            <img
-              v-if="imagePreview"
-              :src="imagePreview"
-              alt="Xem trước ảnh bìa"
-              class="mt-3 h-32 w-24 rounded-lg border border-border-base object-cover"
-            />
-          </div>
-
-          <div class="flex justify-end gap-3 pt-3">
-            <button
-              type="button"
-              @click="closeModal"
-              class="px-4 py-2 rounded-btn border border-border-base font-semibold text-text-label hover:bg-bg-page transition-colors"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="px-5 py-2 rounded-btn bg-primary hover:bg-primary-hover text-btn-text font-bold flex items-center gap-1.5 transition-colors"
-            >
-              <i v-if="isSubmitting" class="fa-solid fa-spinner fa-spin"></i>
-              <span>{{ isEdit ? "Lưu Thay Đổi" : "Thêm Vào Kho" }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onBeforeUnmount, onMounted } from "vue";
 import { useAuthStore } from "@/stores/auth";
+import BaseModal from "@/components/BaseModal.vue";
 import sachService from "@/services/sachService";
 import theloaiService from "@/services/theloaiService";
 import nhaxuatbanService from "@/services/nhaxuatbanService";
@@ -327,9 +276,6 @@ const showModal = ref(false);
 const editingId = ref(null);
 const isEdit = computed(() => Boolean(editingId.value));
 
-const inputClass =
-  "w-full rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs focus:bg-bg-card focus:border-primary outline-none transition-colors";
-
 const emptyForm = () => ({
   MASACH: "",
   TENSACH: "",
@@ -345,7 +291,7 @@ const emptyForm = () => ({
 
 const form = ref(emptyForm());
 
-// Xử lý ảnh bìa
+// Xử lý ảnh bìa xem trước
 const selectedImage = ref(null);
 const selectedImagePreview = ref("");
 const imagePreview = computed(

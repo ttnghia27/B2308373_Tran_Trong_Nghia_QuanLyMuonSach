@@ -1,32 +1,31 @@
 <template>
-  <div class="space-y-6 font-sans text-text-main">
-    <!-- Header -->
-    <h1 class="text-2xl font-extrabold tracking-tight pb-2">Trang Chủ</h1>
+  <div class="page-container">
+    <!-- Tiêu đề -->
+    <div class="page-header">
+      <h1 class="page-title">Trang Chủ</h1>
+    </div>
 
-    <!-- Biểu đồ thống kê tiền thu -->
-    <div
-      class="rounded-card border border-border-base bg-bg-card p-5 shadow-card"
-    >
+    <!-- Thẻ thống kê tiền thu -->
+    <div class="card-box p-5">
       <div
         class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-5"
       >
         <div>
           <h3 class="font-bold text-base">Thống Kê Tiền Thu</h3>
-          <p class="text-xs text-text-muted mt-1">
+          <p class="text-xs text-text-muted mt-0.5">
             Tiền cọc theo ngày cho mượn + tiền phạt theo ngày trả
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 py-1.5">
-          <div
-            class="flex rounded-btn border border-border-base p-1 bg-bg-page"
-          >
+        <!-- Bộ lọc khoảng thời gian -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex rounded-btn border border-border-base p-1 bg-bg-page">
             <button
               v-for="option in periodOptions"
               :key="option.value"
               type="button"
               @click="period = option.value"
-              class="w-24 shrink-0 px-3 py-1.5 rounded-btn text-center text-xs font-bold whitespace-nowrap transition"
+              class="w-24 shrink-0 px-3 py-1.5 rounded-btn text-center text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
               :class="
                 period === option.value
                   ? 'bg-primary text-btn-text'
@@ -37,23 +36,26 @@
             </button>
           </div>
 
-          <div
-            class="rounded-input border border-border-input bg-bg-input px-3 py-2 text-xs outline-none focus:border-primary w-43"
-          >
-            <input v-if="period === 'day'" v-model="selectedDay" type="date" />
-            <input
-              v-else-if="period === 'month'"
-              v-model="selectedMonth"
-              type="month"
-            />
-            <input
-              v-else
-              v-model.number="selectedYear"
-              type="number"
-              min="2000"
-              max="2100"
-            />
-          </div>
+          <input
+            v-if="period === 'day'"
+            v-model="selectedDay"
+            type="date"
+            class="form-input w-44"
+          />
+          <input
+            v-else-if="period === 'month'"
+            v-model="selectedMonth"
+            type="month"
+            class="form-input w-44"
+          />
+          <input
+            v-else
+            v-model.number="selectedYear"
+            type="number"
+            min="2000"
+            max="2100"
+            class="form-input w-44"
+          />
         </div>
       </div>
 
@@ -62,9 +64,9 @@
         <div
           v-for="item in revenueSummary"
           :key="item.label"
-          class="rounded-xl bg-bg-page border border-border-subtle p-3"
+          class="rounded-card bg-bg-page border border-border-subtle p-3.5"
         >
-          <p class="text-[11px] text-text-muted">{{ item.label }}</p>
+          <p class="text-xs text-text-muted">{{ item.label }}</p>
           <p class="text-lg font-bold mt-1" :class="item.colorClass">
             {{ formatCurrency(item.value) }}
           </p>
@@ -81,7 +83,7 @@
 
       <div
         v-else
-        class="relative h-64 border-b border-l border-border-base pl-2"
+        class="relative h-64 mb-7 border-b border-l border-border-base pl-2"
       >
         <div
           class="absolute inset-0 flex flex-col justify-between pointer-events-none"
@@ -125,7 +127,7 @@
                 index % 2 === 0 ||
                 index === revenue.chart.length - 1
               "
-              class="absolute bottom-0 translate-y-5 text-[9px] text-text-muted"
+              class="absolute bottom-0 translate-y-5 text-[10px] text-text-muted"
             >
               {{ bucket.label }}
             </span>
@@ -133,8 +135,8 @@
         </div>
       </div>
 
-      <!-- Chú thích -->
-      <div class="mt-8 flex justify-center gap-5 text-xs text-text-muted pt-7">
+      <!-- Chú thích biểu đồ -->
+      <div class="flex justify-center gap-6 text-xs text-text-muted">
         <span class="flex items-center gap-1.5">
           <span class="w-3 h-3 rounded-sm bg-primary"></span> Doanh thu
         </span>
@@ -185,7 +187,7 @@ const revenueSummary = computed(() => [
     colorClass: "text-primary",
   },
   {
-    label: "tổng tiền phạt và lấy cọc",
+    label: "Tổng tiền phạt và lấy cọc",
     value: revenue.value.fineTotal,
     colorClass: "text-danger",
   },
