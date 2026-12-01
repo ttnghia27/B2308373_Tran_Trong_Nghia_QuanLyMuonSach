@@ -20,8 +20,8 @@
         >
           <p class="font-bold">{{ successMessage }}</p>
           <p v-if="registeredId">
-            Mã độc giả của bạn: <strong>{{ registeredId }}</strong>. Bạn có thể
-            dùng mã này hoặc số điện thoại để đăng nhập.
+            Mã độc giả của bạn: <strong>{{ registeredId }}</strong
+            >. Bạn có thể dùng mã này hoặc số điện thoại để đăng nhập.
           </p>
         </div>
         <RouterLink
@@ -102,7 +102,6 @@
             >
               <option value="Nam">Nam</option>
               <option value="Nữ">Nữ</option>
-              <option value="Khác">Khác</option>
             </select>
           </div>
         </div>
@@ -232,7 +231,7 @@
       </form>
 
       <!-- Footer link -->
-      <div class="mt-6 pt-4 border-t border-border-subtle text-center text-xs">
+      <div class="mt-6 pt-4 border-border-subtle text-center text-xs">
         <RouterLink
           to="/login?tab=docgia"
           class="font-bold text-primary hover:underline"

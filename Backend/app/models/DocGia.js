@@ -9,19 +9,12 @@ const DocGiaSchema = new mongoose.Schema(
     PHAI: {
       type: String,
       required: true,
-      enum: ["Nam", "Nữ", "Khác"],
+      enum: ["Nam", "Nữ"],
       trim: true,
     },
     DIACHI: { type: String, required: true, trim: true },
     DIENTHOAI: { type: String, required: true, maxlength: 10, trim: true },
     PASSWORD: { type: String, default: "123", trim: true },
-    //bo trang thai
-    TRANGTHAI: {
-      type: String,
-      enum: ["HoatDong", "KhoaThe"],
-      default: "HoatDong",
-      trim: true,
-    },
   },
   {
     collection: "DOCGIA",

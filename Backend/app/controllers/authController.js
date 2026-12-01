@@ -152,7 +152,6 @@ const registerDocGia = async (req, res) => {
       DIACHI: DIACHI.trim(),
       DIENTHOAI: DIENTHOAI.trim(),
       PASSWORD: plainPassword,
-      TRANGTHAI: "HoatDong",
     });
 
     await newDocGia.save();
@@ -190,13 +189,6 @@ const loginDocGia = async (req, res) => {
     if (!docGia) {
       return res.status(401).json({
         message: "Tài khoản độc giả không tồn tại.",
-      });
-    }
-
-    if (docGia.TRANGTHAI === "KhoaThe") {
-      return res.status(403).json({
-        message:
-          "Thẻ độc giả của bạn hiện đang bị khóa. Vui lòng liên hệ thủ thư.",
       });
     }
 

@@ -17,9 +17,9 @@
     </div>
 
     <!-- Search -->
-    <div class="relative pb-3" role="search">
+    <div class="relative py-3" role="search">
       <i
-        class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs"
+        class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs"
       ></i>
       <input
         v-model.trim="searchKeyword"

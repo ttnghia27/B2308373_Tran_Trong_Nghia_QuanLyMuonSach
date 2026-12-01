@@ -185,9 +185,6 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
 
   const docGia = await DocGia.findOne({ MADOCGIA });
   if (!docGia) return fail(404, "Không tìm thấy thông tin độc giả.");
-  if (docGia.TRANGTHAI === false || docGia.TRANGTHAI === "KhoaThe") {
-    return fail(400, "Thẻ độc giả hiện đang bị khóa.");
-  }
 
   const existing = await TheoDoiMuonSach.findOne({
     MADOCGIA,

@@ -64,7 +64,7 @@
               <div class="font-bold">{{ dg.HOLOT }} {{ dg.TEN }}</div>
               <div>SĐT: {{ dg.DIENTHOAI }}</div>
             </td>
-            <td class="py-3 px-3.5">{{ dg.PHAI || "Nam" }}</td>
+            <td class="py-3 px-3.5">{{ genderLabel(dg.PHAI) }}</td>
             <td class="py-3 px-3.5">{{ formatDate(dg.NGAYSINH) }}</td>
             <td class="py-3 px-3.5" :title="dg.DIACHI">{{ dg.DIACHI }}</td>
             <td class="py-3 px-3.5 text-right space-x-1.5 whitespace-nowrap">
@@ -149,7 +149,8 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block font-bold text-text-label mb-1">PHÁI</label>
-              <select v-model="form.PHAI" :class="inputClass">
+              <select v-model="form.PHAI" :class="inputClass" required>
+                <option disabled value="">Chọn giới tính</option>
                 <option value="Nam">Nam</option>
                 <option value="Nữ">Nữ</option>
               </select>
@@ -240,6 +241,13 @@ const form = ref(emptyForm());
 const formatDate = (date) =>
   date ? new Date(date).toLocaleDateString("vi-VN") : "-";
 
+const genderLabel = (value) =>
+  value === "Nữ"
+    ? "Nữ"
+    : value === "Nam" || !value
+      ? "Nam"
+      : "Chưa cập nhật";
+
 const filteredList = computed(() => {
   const kw = searchKeyword.value.toLowerCase();
   if (!kw) return docGiaList.value;
@@ -257,7 +265,10 @@ const openModal = (dg = null) => {
         MADOCGIA: dg.MADOCGIA || "",
         HOLOT: dg.HOLOT || "",
         TEN: dg.TEN || "",
-        PHAI: dg.PHAI || "Nam",
+        PHAI:
+          dg.PHAI === "Nam" || dg.PHAI === "Nữ"
+            ? dg.PHAI
+            : "",
         NGAYSINH: dg.NGAYSINH?.slice(0, 10) || "",
         DIENTHOAI: dg.DIENTHOAI || "",
         DIACHI: dg.DIACHI || "",
