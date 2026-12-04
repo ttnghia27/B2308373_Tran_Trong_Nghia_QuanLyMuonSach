@@ -2,10 +2,10 @@
   <div class="page-container">
     <!-- Tiêu đề & Nút thêm -->
     <div class="page-header">
-      <h1 class="page-title">Độc giả</h1>
+      <h1 class="page-title">Đọc giả</h1>
       <button type="button" @click="openModal()" class="btn btn-primary">
         <i class="fa-solid fa-plus"></i>
-        <span>Thêm độc giả</span>
+        <span>Thêm đọc giả</span>
       </button>
     </div>
 
@@ -22,7 +22,7 @@
         <input
           v-model.trim="searchKeyword"
           type="search"
-          placeholder="Tìm theo Mã độc giả, Họ tên, SĐT..."
+          placeholder="Tìm theo Mã đọc giả, Họ tên, SĐT..."
           class="form-input pl-9"
         />
       </div>
@@ -32,7 +32,7 @@
       </button>
     </form>
 
-    <!-- Bảng danh sách độc giả -->
+    <!-- Bảng danh sách đọc giả -->
     <div class="card-box overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table">
@@ -71,7 +71,7 @@
                   type="button"
                   @click="handleDelete(dg._id)"
                   class="btn-icon-delete"
-                  title="Xóa độc giả (Chỉ Admin)"
+                  title="Xóa đọc giả (Chỉ Admin)"
                 >
                   <i class="fa-solid fa-trash"></i>
                 </button>
@@ -83,7 +83,7 @@
                 {{
                   isLoading
                     ? "Đang tải dữ liệu..."
-                    : "Không tìm thấy hồ sơ độc giả nào."
+                    : "Không tìm thấy hồ sơ đọc giả nào."
                 }}
               </td>
             </tr>
@@ -92,7 +92,7 @@
       </div>
     </div>
 
-    <!-- Modal thêm / sửa độc giả -->
+    <!-- Modal thêm / sửa đọc giả -->
     <BaseModal
       :show="showModal"
       :title="isEdit ? 'Cập Nhật Hồ Sơ Độc Giả' : 'Cấp Thẻ Độc Giả Mới'"
@@ -100,7 +100,7 @@
     >
       <form @submit.prevent="handleSubmit" class="space-y-3 text-xs">
         <div>
-          <label class="form-label">Mã độc giả</label>
+          <label class="form-label">Mã đọc giả</label>
           <input
             v-model.trim="form.MADOCGIA"
             :disabled="isEdit"
@@ -246,7 +246,7 @@ const fetchData = async () => {
   try {
     docGiaList.value = (await docgiaService.getAllDocGia()) || [];
   } catch (err) {
-    console.error("Lỗi khi tải độc giả:", err);
+    console.error("Lỗi khi tải đọc giả:", err);
   } finally {
     isLoading.value = false;
   }
@@ -262,26 +262,26 @@ const handleSubmit = async () => {
     }
     alert(
       isEdit.value
-        ? "Cập nhật độc giả thành công!"
-        : "Cấp thẻ độc giả mới thành công!",
+        ? "Cập nhật đọc giả thành công!"
+        : "Cấp thẻ đọc giả mới thành công!",
     );
     showModal.value = false;
     await fetchData();
   } catch (err) {
-    alert(err.response?.data?.message || err.message || "Lỗi lưu độc giả");
+    alert(err.response?.data?.message || err.message || "Lỗi lưu đọc giả");
   } finally {
     isSubmitting.value = false;
   }
 };
 
 const handleDelete = async (id) => {
-  if (!confirm("Bạn có chắc chắn muốn xóa hồ sơ độc giả này?")) return;
+  if (!confirm("Bạn có chắc chắn muốn xóa hồ sơ đọc giả này?")) return;
   try {
     await docgiaService.deleteDocGia(id);
     alert("Xóa thành công!");
     await fetchData();
   } catch (err) {
-    alert(err.response?.data?.message || "Lỗi khi xóa độc giả");
+    alert(err.response?.data?.message || "Lỗi khi xóa đọc giả");
   }
 };
 

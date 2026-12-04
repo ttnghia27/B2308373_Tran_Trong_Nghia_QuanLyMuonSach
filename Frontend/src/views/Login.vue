@@ -37,7 +37,7 @@
       <form @submit.prevent="handleLogin" class="space-y-4">
         <div>
           <label for="login-id" class="form-label">
-            {{ activeTab === "staff" ? "Mã số nhân viên" : "Mã độc giả" }}
+            {{ activeTab === "staff" ? "Mã số nhân viên" : "Mã đọc giả" }}
           </label>
           <div class="relative">
             <i
@@ -50,7 +50,7 @@
               :placeholder="
                 activeTab === 'staff'
                   ? 'Nhập mã số nhân viên'
-                  : 'Nhập mã độc giả'
+                  : 'Nhập mã đọc giả'
               "
               required
               autofocus
@@ -100,7 +100,7 @@
         </button>
       </form>
 
-      <!-- Liên kết đăng ký cho Độc giả -->
+      <!-- Liên kết đăng ký cho Đọc giả -->
       <div
         v-if="activeTab === 'reader'"
         class="mt-6 pt-4 border-t border-border-subtle text-center text-xs"

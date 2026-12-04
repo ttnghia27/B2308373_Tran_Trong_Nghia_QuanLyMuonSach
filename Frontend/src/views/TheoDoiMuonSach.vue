@@ -47,7 +47,7 @@
           <i
             class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"></i>
           <input v-model.trim="searchKeyword" type="search"
-            placeholder="Tìm theo Mã độc giả, Họ tên, Mã sách, Tên sách..." class="form-input pl-9" />
+            placeholder="Tìm theo Mã đọc giả, Họ tên, Mã sách, Tên sách..." class="form-input pl-9" />
         </div>
         <button type="submit" class="btn btn-primary">
           <i class="fa-solid fa-magnifying-glass"></i>
@@ -93,7 +93,7 @@
                 </span>
               </td>
 
-              <!-- Độc giả -->
+              <!-- Đọc giả -->
               <td>
                 <span class="block font-bold">
                   {{ item.DOCGIA_INFO?.HOTEN || item.MADOCGIA }}
@@ -195,7 +195,7 @@
       <form @submit.prevent="handleBorrowBook" class="space-y-3.5 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="borrow-reader-id" class="form-label">Mã độc giả</label>
+            <label for="borrow-reader-id" class="form-label">Mã đọc giả</label>
             <input id="borrow-reader-id" v-model.trim="borrowForm.MADOCGIA" type="text" required
               class="form-input uppercase" />
           </div>
@@ -256,7 +256,7 @@
             }}</strong>
           </p>
           <p>
-            Độc giả:
+            Đọc giả:
             <strong>{{
               rejectingItem.DOCGIA_INFO?.HOTEN || rejectingItem.MADOCGIA
             }}</strong>
@@ -266,7 +266,7 @@
         <div>
           <label class="form-label">Lý do từ chối</label>
           <textarea v-model.trim="rejectReason" rows="3"
-            placeholder="Nhập lý do (ví dụ: Sách tạm thời hư hao cần bảo quản, độc giả đang nợ tiền phạt...)"
+            placeholder="Nhập lý do (ví dụ: Sách tạm thời hư hao cần bảo quản, đọc giả đang nợ tiền phạt...)"
             class="form-input"></textarea>
         </div>
 
@@ -301,7 +301,7 @@
             <span class="text-text-muted ml-1">({{ returningItem.MASACH }})</span>
           </p>
           <p>
-            Độc giả:
+            Đọc giả:
             <strong>{{
               returningItem.DOCGIA_INFO?.HOTEN || returningItem.MADOCGIA
             }}</strong>

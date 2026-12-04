@@ -8,7 +8,7 @@ const getAllDocGia = async (req, res) => {
     res.status(200).json(DGs);
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể lấy danh sách độc giả",
+      message: "Lỗi không thể lấy danh sách đọc giả",
       erro: error.message,
     });
   }
@@ -20,14 +20,14 @@ const getDocGiaById = async (req, res) => {
 
     if (!DG) {
       return res.status(404).json({
-        message: "Lỗi không thể lấy thông tin độc giả.",
+        message: "Lỗi không thể lấy thông tin đọc giả.",
       });
     }
 
     res.status(200).json(DG);
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể lấy thông tin độc giả.",
+      message: "Lỗi không thể lấy thông tin đọc giả.",
       error: error.message,
     });
   }
@@ -39,17 +39,17 @@ const createDocGia = async (req, res) => {
     const existingDG = await DocGia.findOne({ MADOCGIA });
 
     if (existingDG) {
-      return res.status(400).json({ message: "Mã độc giả đã tồn tại." });
+      return res.status(400).json({ message: "Mã đọc giả đã tồn tại." });
     }
     const newDG = new DocGia(req.body);
     await newDG.save();
     res.status(201).json({
-      message: "Tạo độc giả thành công.",
+      message: "Tạo đọc giả thành công.",
       newDG,
     });
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể tạo độc giả.",
+      message: "Lỗi không thể tạo đọc giả.",
       error: error.message,
     });
   }
@@ -63,15 +63,15 @@ const updateDocGia = async (req, res) => {
     });
 
     if (!DG) {
-      return res.status(404).json({ message: "Không tìm thấy độc giả." });
+      return res.status(404).json({ message: "Không tìm thấy đọc giả." });
     }
     res.status(200).json({
-      message: "Cập nhật độc giả thành công.",
+      message: "Cập nhật đọc giả thành công.",
       DG,
     });
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể cập nhật thông tin độc giả.",
+      message: "Lỗi không thể cập nhật thông tin đọc giả.",
       error: error.message,
     });
   }
@@ -82,15 +82,15 @@ const deleteDocGia = async (req, res) => {
     const DG = await DocGia.findByIdAndDelete(req.params.id);
 
     if (!DG) {
-      return res.status(404).json({ message: "Không tìm thấy độc giả." });
+      return res.status(404).json({ message: "Không tìm thấy đọc giả." });
     }
 
     res.status(200).json({
-      message: "Xóa thành công độc giả.",
+      message: "Xóa thành công đọc giả.",
     });
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể xóa độc giả.",
+      message: "Lỗi không thể xóa đọc giả.",
       error: error.message,
     });
   }
@@ -100,11 +100,11 @@ const deleteAllDocGia = async (req, res) => {
   try {
     const result = await DocGia.deleteMany({});
     res.status(200).json({
-      message: `Đã xóa ${result.deletedCount} độc giả.`,
+      message: `Đã xóa ${result.deletedCount} đọc giả.`,
     });
   } catch (error) {
     res.status(500).json({
-      message: "Lỗi không thể xóa tất cả độc giả.",
+      message: "Lỗi không thể xóa tất cả đọc giả.",
       error: error.message,
     });
   }

@@ -15,7 +15,7 @@ router.post("/login", loginNhanVien);
 router.post("/docgia/register", registerDocGia);
 router.post("/docgia/login", loginDocGia);
 
-// Thông tin tài khoản hiện tại (hỗ trợ cả Nhân viên và Độc giả)
+// Thông tin tài khoản hiện tại (hỗ trợ cả Nhân viên và Đọc giả)
 router.get("/me", authenticate, getUser);
 
 module.exports = router;

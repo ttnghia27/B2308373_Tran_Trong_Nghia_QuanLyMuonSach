@@ -134,7 +134,7 @@ router.beforeEach(async (to) => {
       : { name: "TheoDoiMuonSach" };
   }
 
-  // 3. Độc giả cố vào route quản lý của Nhân viên / Admin -> Điều hướng về ReaderPortal
+  // 3. Đọc giả cố vào route quản lý của Nhân viên / Admin -> Điều hướng về ReaderPortal
   if (to.meta.requiresStaffOrAdmin && auth.isDocGia) {
     return { name: "ReaderPortal" };
   }

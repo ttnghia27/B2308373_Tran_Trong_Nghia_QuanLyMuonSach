@@ -102,7 +102,7 @@
           class="sidebar-link"
           active-class="bg-primary text-white font-semibold"
         >
-          <span>Quản lý độc giả</span>
+          <span>Quản lý đọc giả</span>
         </RouterLink>
       </template>
     </nav>

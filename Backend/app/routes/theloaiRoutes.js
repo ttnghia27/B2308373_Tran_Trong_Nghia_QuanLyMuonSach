@@ -16,7 +16,7 @@ const {
 
 router.use(authenticate);
 
-// Độc giả và Nhân viên đều xem được thể loại
+// Đọc giả và Nhân viên đều xem được thể loại
 router.get("/", getAllTheLoai);
 router.get("/:id", getTheLoaiById);
 

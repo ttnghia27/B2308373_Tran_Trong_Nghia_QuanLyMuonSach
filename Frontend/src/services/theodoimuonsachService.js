@@ -6,12 +6,12 @@ class TheoDoiMuonSachService {
     this.baseUrl = baseUrl;
   }
 
-  // Độc giả gửi yêu cầu mượn sách trực tuyến (chờ duyệt)
+  // Đọc giả gửi yêu cầu mượn sách trực tuyến (chờ duyệt)
   async yeuCauMuon(data) {
     return (await this.api.post(`${this.baseUrl}/yeu-cau`, data)).data;
   }
 
-  // Độc giả xem danh sách phiếu mượn của mình
+  // Đọc giả xem danh sách phiếu mượn của mình
   async getMyLoans() {
     return (await this.api.get(`${this.baseUrl}/cua-toi`)).data;
   }

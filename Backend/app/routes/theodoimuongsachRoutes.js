@@ -25,11 +25,11 @@ const {
 router.use(authenticate);
 
 // Route dành cho Độc Giả:
-// 1. Độc giả gửi yêu cầu mượn sách trực tuyến (trạng thái Chờ Duyệt)
+// 1. Đọc giả gửi yêu cầu mượn sách trực tuyến (trạng thái Chờ Duyệt)
 router.post("/yeu-cau", yeuCauMuonSach);
-// 2. Độc giả xem danh sách phiếu mượn của chính mình
+// 2. Đọc giả xem danh sách phiếu mượn của chính mình
 router.get("/cua-toi", getMyLoans);
-// 3. Độc giả CÓ THỂ TRẢ SÁCH của chính mình (và Thủ thư cũng dùng endpoint này để nhận trả)
+// 3. Đọc giả CÓ THỂ TRẢ SÁCH của chính mình (và Thủ thư cũng dùng endpoint này để nhận trả)
 router.put("/:id/tra", traSach);
 
 // Các route bên dưới dành riêng cho Nhân Viên và Admin:

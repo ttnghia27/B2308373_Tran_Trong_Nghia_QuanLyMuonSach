@@ -4,7 +4,7 @@
   </div>
 
   <div v-else class="flex h-screen bg-bg-page overflow-hidden font-sans">
-    <!-- Sidebar trái (ẩn với Độc giả) -->
+    <!-- Sidebar trái (ẩn với Đọc giả) -->
     <AdminSidebar v-if="!auth.isDocGia" />
 
     <!-- Khu vực nội dung chính -->

@@ -16,7 +16,7 @@ const {
 
 router.use(authenticate);
 
-// Độc giả và Nhân viên đều xem được NXB
+// Đọc giả và Nhân viên đều xem được NXB
 router.get("/", getAllNhaXuatBan);
 router.get("/:id", getNhaXuatBanById);
 

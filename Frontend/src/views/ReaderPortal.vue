@@ -7,7 +7,7 @@
           Xin chào, {{ auth.displayName || "Bạn đọc" }}!
         </h1>
         <p class="text-xs text-text-muted mt-1">
-          Mã thẻ độc giả:
+          Mã thẻ đọc giả:
           <strong class="text-primary">{{
             auth.user?.MADOCGIA || "DG..."
           }}</strong>
@@ -244,7 +244,7 @@
       </div>
     </section>
 
-    <!-- Modal độc giả trả sách -->
+    <!-- Modal đọc giả trả sách -->
     <BaseModal :show="Boolean(returningItem)" @close="returningItem = null">
       <template #title>
         <i class="fa-solid fa-arrow-rotate-left text-primary"></i>
@@ -518,7 +518,7 @@ const filteredMyLoans = computed(() => {
   return myLoans.value.filter(filterFn);
 });
 
-// Tính số ngày trễ hạn và phạt trễ của độc giả khi trả sách
+// Tính số ngày trễ hạn và phạt trễ của đọc giả khi trả sách
 const readerReturnLateDays = computed(() => {
   if (!returningItem.value?.NGAYHENTRA) return 0;
   const diffMs =
@@ -571,7 +571,7 @@ const openReturnModal = (item) => {
   returningItem.value = item;
 };
 
-// Độc giả gửi yêu cầu mượn
+// Đọc giả gửi yêu cầu mượn
 const confirmBorrowRequest = async () => {
   if (!requestingBook.value) return;
   try {
@@ -607,7 +607,7 @@ const confirmBorrowRequest = async () => {
   }
 };
 
-// Độc giả tự xác nhận trả sách
+// Đọc giả tự xác nhận trả sách
 const confirmReaderReturn = async () => {
   if (!returningItem.value) return;
   try {

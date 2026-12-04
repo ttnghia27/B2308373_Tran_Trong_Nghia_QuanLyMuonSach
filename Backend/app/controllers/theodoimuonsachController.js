@@ -179,11 +179,11 @@ const attachRelatedInfo = async (
     if (sach || includeMissing) {
       obj.SACH_INFO = sach
         ? Object.fromEntries(
-            bookFields.map((f) => [
-              f,
-              f === "HINHANH" ? sach.HINHAH || sach.HINHANH : sach[f],
-            ]),
-          )
+          bookFields.map((f) => [
+            f,
+            f === "HINHANH" ? sach.HINHAH || sach.HINHANH : sach[f],
+          ]),
+        )
         : null;
     }
     return obj;
@@ -196,12 +196,12 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
   const soNgayMuon = rawSoNgayMuon === undefined ? 14 : Number(rawSoNgayMuon);
 
   if (!MADOCGIA || !MASACH)
-    return fail(400, "Vui lòng cung cấp Mã độc giả và Mã sách.");
+    return fail(400, "Vui lòng cung cấp Mã đọc giả và Mã sách.");
   if (!Number.isInteger(soNgayMuon) || soNgayMuon <= 0)
     return fail(400, "Thời hạn mượn không hợp lệ.");
 
   const docGia = await DocGia.exists({ MADOCGIA });
-  if (!docGia) return fail(404, "Không tìm thấy thông tin độc giả.");
+  if (!docGia) return fail(404, "Không tìm thấy thông tin đọc giả.");
 
   const existing = await TheoDoiMuonSach.findOne({
     MADOCGIA,
@@ -214,8 +214,8 @@ const validateBorrowRequest = async (rawDocGiaId, rawSachId, rawSoNgayMuon) => {
     return fail(
       400,
       existing.TRANGTHAI === "Chờ Duyệt"
-        ? "Độc giả đã gửi yêu cầu mượn cuốn sách này và đang chờ duyệt."
-        : "Độc giả đang mượn cuốn sách này và chưa hoàn trả.",
+        ? "Đọc giả đã gửi yêu cầu mượn cuốn sách này và đang chờ duyệt."
+        : "Đọc giả đang mượn cuốn sách này và chưa hoàn trả.",
     );
   }
 
@@ -270,7 +270,7 @@ const getMyLoans = handle(
     if (!madocgia) {
       return res
         .status(400)
-        .json({ message: "Không xác định được mã độc giả." });
+        .json({ message: "Không xác định được mã đọc giả." });
     }
 
     const loans = await TheoDoiMuonSach.find({ MADOCGIA: madocgia }).sort({
@@ -475,7 +475,7 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
   ) {
     return res
       .status(403)
-      .json({ message: "Bạn không có quyền trả phiếu mượn của độc giả khác." });
+      .json({ message: "Bạn không có quyền trả phiếu mượn của đọc giả khác." });
   }
 
   const ngayTra = new Date();
@@ -502,7 +502,7 @@ const traSach = handle("Không thể trả sách.", async (req, res) => {
   await restoreStock(phieu.MASACH);
 
   let message =
-    "Trả sách nguyên vẹn đúng hạn thành công. Hoàn trả toàn bộ tiền cọc cho độc giả.";
+    "Trả sách nguyên vẹn đúng hạn thành công. Hoàn trả toàn bộ tiền cọc cho đọc giả.";
   if (tichThuCoc) {
     message = `Trả sách thành công (Quá 30 ngày trễ - Đã tịch thu toàn bộ tiền cọc: ${formatVND(tienCoc)}).`;
     if (tienPhatHuHai > 0)
@@ -543,7 +543,7 @@ const createTheoDoiMuonSach = handle(
     if (existing) {
       return res
         .status(400)
-        .json({ message: "Độc giả đang mượn hoặc chờ duyệt cuốn sách này." });
+        .json({ message: "Đọc giả đang mượn hoặc chờ duyệt cuốn sách này." });
     }
 
     const newTDMS = new TheoDoiMuonSach(body);

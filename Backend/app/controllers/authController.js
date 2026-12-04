@@ -45,7 +45,7 @@ const authenticate = async (req, res, next) => {
       const docGia = await DocGia.findById(decoded.id).select("-PASSWORD");
       if (!docGia) {
         return res.status(401).json({
-          message: "Tài khoản độc giả không tồn tại hoặc token không hợp lệ",
+          message: "Tài khoản đọc giả không tồn tại hoặc token không hợp lệ",
         });
       }
       req.DocGia = docGia;
@@ -110,7 +110,7 @@ const authorizeAdminOrStaff = requireStaffRoles(
 const authorizeDocGia = (req, res, next) => {
   if (!req.DocGia) {
     return res.status(403).json({
-      message: "Yêu cầu quyền Độc giả",
+      message: "Yêu cầu quyền Đọc giả",
     });
   }
   next();
@@ -132,7 +132,7 @@ const registerDocGia = async (req, res) => {
     const existingPhone = await DocGia.exists({ DIENTHOAI: phone });
     if (existingPhone) {
       return res.status(400).json({
-        message: "Số điện thoại này đã được đăng ký cho độc giả khác.",
+        message: "Số điện thoại này đã được đăng ký cho đọc giả khác.",
       });
     }
 
@@ -142,7 +142,7 @@ const registerDocGia = async (req, res) => {
       MADOCGIA = String(MADOCGIA).trim().toUpperCase();
       const existingDG = await DocGia.exists({ MADOCGIA });
       if (existingDG) {
-        return res.status(400).json({ message: "Mã độc giả đã tồn tại." });
+        return res.status(400).json({ message: "Mã đọc giả đã tồn tại." });
       }
     }
 
@@ -160,12 +160,12 @@ const registerDocGia = async (req, res) => {
     await newDocGia.save();
 
     return res.status(201).json({
-      message: "Đăng ký tài khoản độc giả thành công.",
+      message: "Đăng ký tài khoản đọc giả thành công.",
       data: sanitizeUser(newDocGia),
     });
   } catch (error) {
     return res.status(500).json({
-      message: "Lỗi đăng ký độc giả.",
+      message: "Lỗi đăng ký đọc giả.",
       error: error.message,
     });
   }
@@ -180,7 +180,7 @@ const loginDocGia = async (req, res) => {
 
     if (!username || !password) {
       return res.status(400).json({
-        message: "Vui lòng nhập Mã độc giả (hoặc Số điện thoại) và Mật khẩu.",
+        message: "Vui lòng nhập Mã đọc giả (hoặc Số điện thoại) và Mật khẩu.",
       });
     }
 
@@ -190,7 +190,7 @@ const loginDocGia = async (req, res) => {
 
     if (!docGia) {
       return res.status(401).json({
-        message: "Tài khoản độc giả không tồn tại.",
+        message: "Tài khoản đọc giả không tồn tại.",
       });
     }
 
@@ -213,14 +213,14 @@ const loginDocGia = async (req, res) => {
     );
 
     return res.status(200).json({
-      message: "Đăng nhập độc giả thành công.",
+      message: "Đăng nhập đọc giả thành công.",
       token,
       data: sanitizeUser(docGia),
       role: "DocGia",
     });
   } catch (error) {
     return res.status(500).json({
-      message: "Lỗi không thể đăng nhập độc giả.",
+      message: "Lỗi không thể đăng nhập đọc giả.",
       error: error.message,
     });
   }

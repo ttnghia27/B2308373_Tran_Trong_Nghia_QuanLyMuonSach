@@ -20,7 +20,7 @@
         <div class="alert-success flex-col items-start">
           <p class="font-bold">{{ successMessage }}</p>
           <p v-if="registeredId">
-            Mã độc giả của bạn: <strong>{{ registeredId }}</strong
+            Mã đọc giả của bạn: <strong>{{ registeredId }}</strong
             >. Bạn có thể dùng mã này hoặc số điện thoại để đăng nhập.
           </p>
         </div>

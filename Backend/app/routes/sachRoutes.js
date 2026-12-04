@@ -17,7 +17,7 @@ const {
 
 router.use(authenticate);
 
-// Cả Độc giả và Nhân viên/Admin đều xem được danh sách và chi tiết sách
+// Cả Đọc giả và Nhân viên/Admin đều xem được danh sách và chi tiết sách
 router.get("/", getAllSach);
 router.get("/:id", getSachById);
 
